@@ -10,15 +10,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
+        config:
           - name: Windows
             runner: windows-latest
             target: Win64
-          - name: Android64
+          - name: Android 32-bit
+            runner: ubuntu-latest
+            target: Android32
+          - name: Android 64-bit
             runner: ubuntu-latest
             target: Android64
-    name: Build ${{ matrix.name }}
-    runs-on: ${{ matrix.runner }}
+    name: Build ${{ matrix.config.name }}
+    runs-on: ${{ matrix.config.runner }}
     steps:
       - uses: actions/checkout@v4
       - name: Build Geode mod
@@ -26,10 +29,20 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           sdk: given
-          target: ${{ matrix.target }}
+          combine: true
+          target: ${{ matrix.config.target }}
+
+  package:
+    name: Package all platforms
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - name: Combine platform builds
+        id: combine
+        uses: geode-sdk/build-geode-mod/combine@main
       - name: Upload .geode
         uses: actions/upload-artifact@v4
         with:
-          name: Tabbed-Achievements-${{ matrix.name }}
-          path: ${{ steps.build.outputs.build-output }}/*.geode
+          name: Tabbed-Achievements
+          path: ${{ steps.combine.outputs.build-output }}/*.geode
           if-no-files-found: error

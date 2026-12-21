@@ -18,21 +18,19 @@ namespace {
         Other
     };
 
-    // The game uses one global achievements layer at a time.
     int g_selectedTab = static_cast<int>(AchievementTab::All);
 
     constexpr std::array<char const*, 6> TAB_LABELS = {
         "ALL", "LEVELS", "STARS", "COINS", "GENERAL", "OTHER"
     };
 
-    std::string lower(std::string value) {
+    std::string lowercase(std::string value) {
         std::transform(value.begin(), value.end(), value.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         return value;
     }
 
-    bool containsAny(std::string const& value,
-                     std::initializer_list<char const*> needles) {
+    bool containsAny(std::string const& value, std::initializer_list<char const*> needles) {
         for (auto needle : needles) {
             if (value.find(needle) != std::string::npos) return true;
         }
@@ -40,29 +38,25 @@ namespace {
     }
 
     int categoryForAchievementID(std::string id) {
-        id = lower(std::move(id));
+        id = lowercase(std::move(id));
 
-        // Main-level completion achievements (normal/practice).
-        if (id.find("level") != std::string::npos ||
-            id.find("demon") != std::string::npos ||
-            id.find("gauntlet") != std::string::npos ||
-            id.find("map-pack") != std::string::npos) {
+        if (id.find("coin") != std::string::npos) {
+            return static_cast<int>(AchievementTab::Coins);
+        }
+
+        if (containsAny(id, {"level", "demon", "gauntlet", "mappack", "map-pack"})) {
             return static_cast<int>(AchievementTab::Levels);
         }
 
-        // Collectibles and currency-related achievements.
-        if (containsAny(id, {"coin", "star", "moon", "shard", "orb", "diamond"})) {
-            // Secret/user coins are kept in the Coins tab.
-            if (containsAny(id, {"coin"}))
-                return static_cast<int>(AchievementTab::Coins);
+        if (containsAny(id, {"star", "moon", "shard", "orb", "diamond"})) {
             return static_cast<int>(AchievementTab::Stars);
         }
 
-        // General play, creator and social milestones.
         if (containsAny(id, {
             "attempt", "jump", "friend", "follow", "like", "rate",
             "creator", "submit", "comment", "profile", "icon",
-            "daily", "weekly", "quest", "chest", " demon"
+            "daily", "weekly", "quest", "chest", "steam", "youtube",
+            "facebook", "twitter"
         })) {
             return static_cast<int>(AchievementTab::General);
         }
@@ -76,10 +70,11 @@ namespace {
 
         for (unsigned int i = 0; i < source->count(); ++i) {
             auto object = source->objectAtIndex(i);
-            auto idString = typeinfo_cast<cocos2d::CCString*>(object);
+            auto achievement = typeinfo_cast<cocos2d::CCDictionary*>(object);
+            auto idString = achievement
+                ? typeinfo_cast<cocos2d::CCString*>(achievement->objectForKey("identifier"))
+                : nullptr;
 
-            // Keep unknown object types visible in All and Other rather than
-            // accidentally hiding achievements if a game update changes data.
             if (!idString) {
                 if (tab == static_cast<int>(AchievementTab::All) ||
                     tab == static_cast<int>(AchievementTab::Other)) {
@@ -95,6 +90,16 @@ namespace {
         }
         return result;
     }
+
+    // The original list must be restored even if the native page builder exits early.
+    struct AchievementListRestore {
+        AchievementManager* manager;
+        cocos2d::CCArray* originalList;
+
+        ~AchievementListRestore() {
+            manager->m_allAchievementsSorted = originalList;
+        }
+    };
 }
 
 class $modify(TabbedAchievementsLayer, AchievementsLayer) {
@@ -107,25 +112,28 @@ class $modify(TabbedAchievementsLayer, AchievementsLayer) {
         auto tabMenu = cocos2d::CCMenu::create();
         if (!tabMenu) return;
 
-        // A compact single-row layout adapts to both phone and desktop widths.
-        float usableWidth = winSize.width * 0.86f;
+        float usableWidth = winSize.width * 0.9f;
         float step = usableWidth / static_cast<float>(TAB_LABELS.size());
 
         for (int i = 0; i < static_cast<int>(TAB_LABELS.size()); ++i) {
             auto label = cocos2d::CCLabelBMFont::create(TAB_LABELS[i], "bigFont.fnt");
             if (!label) continue;
 
-            label->setScale(0.42f);
-            if (i == g_selectedTab) {
-                label->setColor({255, 220, 80});
-            }
-
+            auto labelWidth = label->getContentSize().width;
+            auto scale = labelWidth > 0.f
+                ? std::min(0.42f, step * 0.8f / labelWidth)
+                : 0.42f;
+            label->setScale(scale);
             auto button = CCMenuItemSpriteExtra::create(
                 label, this, menu_selector(TabbedAchievementsLayer::onAchievementTab)
             );
             if (!button) continue;
 
             button->setTag(i);
+            button->setScale(i == static_cast<int>(AchievementTab::All) ? 1.12f : 1.f);
+            button->setColor(i == static_cast<int>(AchievementTab::All)
+                ? cocos2d::ccColor3B{255, 220, 80}
+                : cocos2d::ccColor3B{255, 255, 255});
             float x = -usableWidth / 2.f + step * (static_cast<float>(i) + 0.5f);
             button->setPosition({x, 0.f});
             tabMenu->addChild(button);
@@ -142,7 +150,25 @@ class $modify(TabbedAchievementsLayer, AchievementsLayer) {
         auto item = typeinfo_cast<cocos2d::CCNode*>(sender);
         if (!item) return;
 
-        g_selectedTab = std::clamp(item->getTag(), 0, 5);
+        g_selectedTab = std::clamp(
+            item->getTag(),
+            0,
+            static_cast<int>(TAB_LABELS.size()) - 1
+        );
+        if (auto menu = item->getParent()) {
+            auto children = menu->getChildren();
+            if (children) {
+                for (unsigned int i = 0; i < children->count(); ++i) {
+                    auto button = typeinfo_cast<CCMenuItemSpriteExtra*>(children->objectAtIndex(i));
+                    if (button) {
+                        button->setScale(button == item ? 1.12f : 1.f);
+                        button->setColor(button == item
+                            ? cocos2d::ccColor3B{255, 220, 80}
+                            : cocos2d::ccColor3B{255, 255, 255});
+                    }
+                }
+            }
+        }
         loadPage(0);
     }
 
@@ -159,12 +185,9 @@ class $modify(TabbedAchievementsLayer, AchievementsLayer) {
             return;
         }
 
-        // loadPage reads this manager array to construct the native AchievementCell
-        // list. Swap it only for the duration of the original call; the saved game,
-        // unlock state and achievement definitions are never modified.
         auto filteredList = makeFilteredArray(originalList, g_selectedTab);
+        AchievementListRestore restore{manager, originalList};
         manager->m_allAchievementsSorted = filteredList;
         AchievementsLayer::loadPage(page);
-        manager->m_allAchievementsSorted = originalList;
     }
 };
