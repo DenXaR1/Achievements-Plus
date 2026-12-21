@@ -1,0 +1,14 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091"
+  },
+  "id": "denxar.tabbed-achievements",
+  "name": "Tabbed Achievements",
+  "version": "v1.0.0",
+  "developer": "DenXaR",
+  "description": "Organizes the Geometry Dash achievements screen into category tabs.",
+  "tags": ["interface", "enhancement", "utility"],
+  "early-load": false
+}
