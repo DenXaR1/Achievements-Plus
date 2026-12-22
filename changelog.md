@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.0
+- Larger, touch-friendly left-sidebar category buttons (`27pt` tall) with smooth vertical scrolling and a golden scrollbar.
+- Replaced `< 1 / N >` pagination arrows with a smooth vertically scrollable achievement list using virtualized rendering (only visible rows + 1 buffer row above/below are instantiated for fast Android performance) and rounded `CCClippingNode` stencil clipping.
+- Viewport-clipped menus and scroll touch-stealing so dragging directly on buttons or reward icons scrolls smoothly without accidental taps.
+- Refreshed UI to a warm vanilla Geometry Dash aesthetic: dark-brown inset wells, brown locked cards, green completed cards with gold accents, classic green `GJ_button_01.png` `Vanilla` button, and warm gold/lime progress bars.
+
+## v1.0.1
+- Cached parsed `achievements.json` across popup opens and replaced full-list rendering with on-demand rendering to fix slow open/close times on Android.
+- Fixed thin `CCScale9Sprite` cap-inset blowout using pixel-exact `CCLayerColor` bars and scaled-down rounded boxes.
+
 ## v1.0.0
 - Initial release for Geometry Dash 2.2091 and Geode 6.1.0.
 - Two-pane achievements dashboard with category sidebar, real reward icons, live search, status filter pills (`All` / `Done` / `Left`), stat progress bars, and interactive `ItemInfoPopup` previews.
