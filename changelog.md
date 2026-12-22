@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.0
+- Upgraded the UI to a more rounded, authentic vanilla Geometry Dash look matching native Options, Editor, and Pause Menu styles.
+- Replaced flat rectangular progress bars, accent strips, and category tags with smooth rounded capsules built from `GJ_progressBar_001.png` with dark outlines, including the header progress bar with text centered inside.
+- Replaced flat square scrollbars with vanilla GD `Scrollbar::Style::GDSlider` (`slidergroove.png` + glossy round gold `sliderthumb.png`).
+- Switched filter pills (`All` / `Done` / `Left`) to beveled rounded vanilla GD `ButtonSprite` tabs (`GJ_button_02.png` cyan, `GJ_button_01.png` green, `GJ_button_06.png` red, `GJ_button_05.png` grey).
+- Increased corner rounding across inset wells, cards, icon wells, sidebar buttons, and the search input, and added subtle dark outer rims matching native GD panels.
+
 ## v1.1.0
 - Larger, touch-friendly left-sidebar category buttons (`27pt` tall) with smooth vertical scrolling and a golden scrollbar.
 - Replaced `< 1 / N >` pagination arrows with a smooth vertically scrollable achievement list using virtualized rendering (only visible rows + 1 buffer row above/below are instantiated for fast Android performance) and rounded `CCClippingNode` stencil clipping.

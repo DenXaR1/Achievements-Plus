@@ -100,38 +100,54 @@ bool AchievementCard::init(
     this->setAnchorPoint({0.f, 0.f});
 
     // Vanilla GD palette: lush green for earned cards, warm wood brown for locked cards
-    ccColor3B cardBgCol   = m_entry.isEarned ? ccc3(52, 126, 46)  : ccc3(134, 76, 34);
-    ccColor3B stripCol    = m_entry.isEarned ? ccc3(142, 245, 76) : ccc3(228, 174, 78);
-    ccColor3B wellBgCol   = m_entry.isEarned ? ccc3(30, 76, 26)   : ccc3(80, 44, 18);
-    ccColor3B descCol     = m_entry.isEarned ? ccc3(228, 255, 212): ccc3(248, 232, 200);
-    ccColor3B statCol     = m_entry.isEarned ? ccc3(178, 255, 130): ccc3(255, 218, 138);
-    ccColor3B barTroughCol= m_entry.isEarned ? ccc3(26, 62, 22)   : ccc3(54, 28, 12);
-    ccColor3B defaultFill = m_entry.isEarned ? ccc3(130, 240, 68) : ccc3(255, 198, 52);
-    ccColor3B tagBgCol    = m_entry.isEarned ? ccc3(30, 76, 26)   : ccc3(78, 42, 18);
-    ccColor3B tagTextCol  = m_entry.isEarned ? ccc3(205, 255, 180): ccc3(252, 224, 168);
+    ccColor3B cardBgCol     = m_entry.isEarned ? ccc3(52, 130, 46)  : ccc3(138, 80, 36);
+    ccColor3B cardBorderCol = m_entry.isEarned ? ccc3(24, 62, 20)   : ccc3(56, 30, 12);
+    ccColor3B stripCol      = m_entry.isEarned ? ccc3(145, 248, 78) : ccc3(238, 184, 78);
+    ccColor3B wellBgCol     = m_entry.isEarned ? ccc3(30, 76, 26)   : ccc3(78, 42, 18);
+    ccColor3B wellBorderCol = m_entry.isEarned ? ccc3(18, 46, 15)   : ccc3(42, 22, 9);
+    ccColor3B descCol       = m_entry.isEarned ? ccc3(230, 255, 214): ccc3(250, 234, 204);
+    ccColor3B statCol       = m_entry.isEarned ? ccc3(180, 255, 132): ccc3(255, 222, 142);
+    ccColor3B barTroughCol  = m_entry.isEarned ? ccc3(22, 54, 18)   : ccc3(48, 25, 11);
+    ccColor3B barOutlineCol = m_entry.isEarned ? ccc3(12, 32, 10)   : ccc3(28, 14, 6);
+    ccColor3B defaultFill   = m_entry.isEarned ? ccc3(130, 242, 68) : ccc3(255, 202, 56);
+    ccColor3B tagBgCol      = m_entry.isEarned ? ccc3(30, 76, 26)   : ccc3(78, 42, 18);
+    ccColor3B tagBorderCol  = m_entry.isEarned ? ccc3(16, 44, 14)   : ccc3(40, 20, 8);
+    ccColor3B tagTextCol    = m_entry.isEarned ? ccc3(208, 255, 182): ccc3(252, 226, 172);
 
-    // Rounded card background (scaled down so 9-slice never overflows)
-    auto bg = uihelp::makeRoundedBox(
+    // Generously rounded vanilla GD card with dark outer rim
+    auto bg = uihelp::makeFramedBox(
         width,
         height,
         cardBgCol,
-        m_entry.isEarned ? 245 : 242,
-        0.35f
+        cardBorderCol,
+        m_entry.isEarned ? 248 : 245,
+        220,
+        0.54f,
+        1.3f
     );
     bg->setPosition({width / 2.f, height / 2.f});
     this->addChild(bg);
 
-    // Pixel-exact left status accent strip
-    auto strip = uihelp::makeRect(3.f, height - 10.f, stripCol, 250);
-    strip->setPosition({3.f, height / 2.f});
+    // Rounded vertical pill accent strip
+    auto strip = uihelp::makeVerticalPill(3.5f, height - 14.f, stripCol, 250);
+    strip->setPosition({5.5f, height / 2.f});
     this->addChild(strip);
 
-    // Icon well
-    float iconWellSize = compact ? 25.f : 32.f;
-    float iconX = compact ? 21.f : 26.f;
+    // Rounded icon well with dark rim
+    float iconWellSize = compact ? 25.f : 31.f;
+    float iconX = compact ? 22.f : 27.f;
     float iconY = compact ? (height - 17.5f) : (height / 2.f);
 
-    auto iconWell = uihelp::makeRoundedBox(iconWellSize, iconWellSize, wellBgCol, 238, 0.25f);
+    auto iconWell = uihelp::makeFramedBox(
+        iconWellSize,
+        iconWellSize,
+        wellBgCol,
+        wellBorderCol,
+        240,
+        215,
+        0.44f,
+        1.0f
+    );
     iconWell->setPosition({iconX, iconY});
     this->addChild(iconWell);
 
@@ -143,7 +159,7 @@ bool AchievementCard::init(
 
     auto iconNode = buildRewardNode(m_entry, usePlayerColors);
     if (iconNode) {
-        float targetScale = compact ? 0.48f : 0.62f;
+        float targetScale = compact ? 0.46f : 0.60f;
         if (m_entry.isCoinOnly) {
             iconNode->setScale(targetScale);
             iconNode->setPosition({iconX, iconY});
@@ -165,8 +181,8 @@ bool AchievementCard::init(
     if (m_entry.isEarned) {
         auto check = CCSprite::createWithSpriteFrameName("GJ_completesIcon_001.png");
         if (check) {
-            check->setScale(compact ? 0.44f : 0.52f);
-            check->setPosition({width - 9.5f, height - 9.5f});
+            check->setScale(compact ? 0.42f : 0.50f);
+            check->setPosition({width - 10.f, height - 10.f});
             this->addChild(check, 3);
         }
     }
@@ -186,16 +202,16 @@ bool AchievementCard::init(
         float titleMaxW = width - (m_entry.isEarned ? 54.f : 42.f);
         auto titleLbl = CCLabelBMFont::create(m_entry.title.c_str(), m_entry.isEarned ? "goldFont.fnt" : "bigFont.fnt");
         titleLbl->setAnchorPoint({0.f, 0.5f});
-        titleLbl->limitLabelWidth(titleMaxW, m_entry.isEarned ? 0.34f : 0.25f, 0.14f);
-        titleLbl->setPosition({37.f, height - 17.5f});
+        titleLbl->limitLabelWidth(titleMaxW, m_entry.isEarned ? 0.33f : 0.24f, 0.14f);
+        titleLbl->setPosition({38.f, height - 17.5f});
         this->addChild(titleLbl);
 
         // Description below icon
         auto descLbl = CCLabelBMFont::create(descStr.c_str(), "chatFont.fnt");
         descLbl->setAnchorPoint({0.f, 0.5f});
         descLbl->setColor(descCol);
-        descLbl->limitLabelWidth(width - 16.f, 0.38f, 0.22f);
-        descLbl->setPosition({9.f, hasProgress ? 17.f : 13.f});
+        descLbl->limitLabelWidth(width - 18.f, 0.36f, 0.22f);
+        descLbl->setPosition({10.f, hasProgress ? 18.f : 14.f});
         this->addChild(descLbl);
 
         if (hasProgress) {
@@ -204,45 +220,43 @@ bool AchievementCard::init(
 
             std::string statStr = achdata::formatWithCommas(m_entry.currentValue) + "/" + achdata::formatWithCommas(m_entry.targetValue);
             auto statLbl = CCLabelBMFont::create(statStr.c_str(), "chatFont.fnt");
-            statLbl->setScale(0.30f);
+            statLbl->setScale(0.28f);
             statLbl->setAnchorPoint({1.f, 0.5f});
             statLbl->setColor(statCol);
-            statLbl->setPosition({width - 8.f, 7.f});
+            statLbl->setPosition({width - 9.f, 8.5f});
             this->addChild(statLbl);
 
-            float barW = std::max(30.f, width - 16.f - statLbl->getScaledContentWidth() - 6.f);
-            float barH = 4.f;
-
-            auto barBg = uihelp::makeRect(barW, barH, barTroughCol, 255);
-            barBg->setPosition({9.f, 7.f});
-            this->addChild(barBg);
-
-            if (ratio > 0.f) {
-                auto barFill = uihelp::makeRect(std::max(2.f, barW * ratio), barH, fillCol, 255);
-                barFill->setPosition({9.f, 7.f});
-                this->addChild(barFill);
-            }
+            float barW = std::max(28.f, width - 19.f - statLbl->getScaledContentWidth() - 6.f);
+            auto bar = uihelp::makePillProgressBar(barW, 5.5f, ratio, barTroughCol, fillCol, barOutlineCol);
+            bar->setPosition({10.f, 8.5f});
+            this->addChild(bar);
         }
     } else {
-        // Wide single-column row (~302 x 43)
-        float textLeft = 49.f;
-        float rightPad = m_entry.isEarned ? 22.f : 10.f;
+        // Wide single-column row (~288 x 44)
+        float textLeft = 50.f;
+        float rightPad = m_entry.isEarned ? 22.f : 11.f;
         float maxTextW = width - textLeft - rightPad;
 
-        // Category pill (only when viewing "All")
+        // Rounded capsule category pill (only when viewing "All")
         float pillSpace = 0.f;
         if (showCategoryTag) {
             const auto& meta = achdata::getCategoryMeta(m_entry.category);
             auto tagLbl = CCLabelBMFont::create(meta.shortName.c_str(), "chatFont.fnt");
-            tagLbl->setScale(0.32f);
+            tagLbl->setScale(0.31f);
             tagLbl->setColor(tagTextCol);
-            float tagW = tagLbl->getScaledContentWidth() + 8.f;
+            float tagW = std::max(26.f, tagLbl->getScaledContentWidth() + 10.f);
             float tagH = 10.5f;
-            float tagRight = m_entry.isEarned ? (width - 20.f) : (width - 7.f);
-            auto tagBg = uihelp::makeRect(tagW, tagH, tagBgCol, 230);
-            tagBg->setPosition({tagRight - tagW, height - 11.5f});
+            float tagRight = m_entry.isEarned ? (width - 20.f) : (width - 8.f);
+
+            auto tagBorder = uihelp::makeCapsule(tagW + 1.6f, tagH + 1.6f, tagBorderCol, 200);
+            tagBorder->setPosition({tagRight - tagW - 0.8f, height - 12.f});
+            this->addChild(tagBorder);
+
+            auto tagBg = uihelp::makeCapsule(tagW, tagH, tagBgCol, 245);
+            tagBg->setPosition({tagRight - tagW, height - 12.f});
             this->addChild(tagBg);
-            tagLbl->setPosition({tagRight - tagW / 2.f, height - 11.5f});
+
+            tagLbl->setPosition({tagRight - tagW / 2.f, height - 12.f});
             this->addChild(tagLbl, 2);
             pillSpace = tagW + 6.f;
         }
@@ -250,43 +264,35 @@ bool AchievementCard::init(
         // Title
         auto titleLbl = CCLabelBMFont::create(m_entry.title.c_str(), m_entry.isEarned ? "goldFont.fnt" : "bigFont.fnt");
         titleLbl->setAnchorPoint({0.f, 0.5f});
-        titleLbl->limitLabelWidth(maxTextW - pillSpace, m_entry.isEarned ? 0.40f : 0.30f, 0.16f);
-        titleLbl->setPosition({textLeft, height - 11.5f});
+        titleLbl->limitLabelWidth(maxTextW - pillSpace, m_entry.isEarned ? 0.38f : 0.29f, 0.16f);
+        titleLbl->setPosition({textLeft, height - 12.f});
         this->addChild(titleLbl);
 
         // Description (single clean line, auto-scaled to fit width)
         auto descLbl = CCLabelBMFont::create(descStr.c_str(), "chatFont.fnt");
         descLbl->setAnchorPoint({0.f, 0.5f});
         descLbl->setColor(descCol);
-        descLbl->limitLabelWidth(maxTextW, 0.43f, 0.22f);
-        descLbl->setPosition({textLeft, hasProgress ? (height - 24.5f) : (height / 2.f - 5.5f)});
+        descLbl->limitLabelWidth(maxTextW, 0.41f, 0.22f);
+        descLbl->setPosition({textLeft, hasProgress ? (height - 25.f) : (height / 2.f - 5.5f)});
         this->addChild(descLbl);
 
-        // Pixel-exact stat progress bar + counter
+        // Vanilla rounded pill progress bar + counter
         if (hasProgress) {
             int clampedCur = std::min(m_entry.currentValue, m_entry.targetValue);
             float ratio = std::clamp(static_cast<float>(clampedCur) / static_cast<float>(m_entry.targetValue), 0.f, 1.f);
 
             std::string statStr = achdata::formatWithCommas(m_entry.currentValue) + " / " + achdata::formatWithCommas(m_entry.targetValue);
             auto statLbl = CCLabelBMFont::create(statStr.c_str(), "chatFont.fnt");
-            statLbl->setScale(0.35f);
+            statLbl->setScale(0.34f);
             statLbl->setAnchorPoint({1.f, 0.5f});
             statLbl->setColor(statCol);
-            statLbl->setPosition({width - 8.f, 8.f});
+            statLbl->setPosition({width - 9.f, 9.f});
             this->addChild(statLbl);
 
-            float barW = std::max(50.f, width - textLeft - statLbl->getScaledContentWidth() - 16.f);
-            float barH = 4.5f;
-
-            auto barBg = uihelp::makeRect(barW, barH, barTroughCol, 255);
-            barBg->setPosition({textLeft, 8.f});
-            this->addChild(barBg);
-
-            if (ratio > 0.f) {
-                auto barFill = uihelp::makeRect(std::max(3.f, barW * ratio), barH, fillCol, 255);
-                barFill->setPosition({textLeft, 8.f});
-                this->addChild(barFill);
-            }
+            float barW = std::max(46.f, width - textLeft - statLbl->getScaledContentWidth() - 18.f);
+            auto bar = uihelp::makePillProgressBar(barW, 6.2f, ratio, barTroughCol, fillCol, barOutlineCol);
+            bar->setPosition({textLeft, 9.f});
+            this->addChild(bar);
         }
     }
 

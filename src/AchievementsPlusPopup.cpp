@@ -13,17 +13,17 @@ namespace {
 
     constexpr float kSidebarX = 12.f;
     constexpr float kSidebarY = 12.f;
-    constexpr float kSidebarW = 122.f;
+    constexpr float kSidebarW = 128.f;
     constexpr float kSidebarH = 226.f;
-    constexpr float kSbScrollW = kSidebarW - 10.f;
-    constexpr float kSbScrollH = kSidebarH - 6.f;
+    constexpr float kSbScrollW = kSidebarW - 18.f;
+    constexpr float kSbScrollH = kSidebarH - 8.f;
 
-    constexpr float kRightX = 142.f;
-    constexpr float kRightW = 316.f;
+    constexpr float kRightX = 148.f;
+    constexpr float kRightW = 310.f;
     constexpr float kListY = 12.f;
     constexpr float kListH = 181.f;
-    constexpr float kListScrollW = kRightW - 10.f;
-    constexpr float kListScrollH = kListH - 6.f;
+    constexpr float kListScrollW = kRightW - 18.f;
+    constexpr float kListScrollH = kListH - 8.f;
 
     // Cache the parsed JSON dataset across opens so opening/closing is instant
     std::vector<AchievementEntry>& getCachedAchievements(bool revealHints) {
@@ -100,7 +100,8 @@ void AchievementsPlusPopup::buildHeader() {
     for (const auto& e : m_allAchievements) {
         if (e.isEarned) earned++;
     }
-    float pct = total > 0 ? (100.f * static_cast<float>(earned) / static_cast<float>(total)) : 0.f;
+    float ratio = total > 0 ? (static_cast<float>(earned) / static_cast<float>(total)) : 0.f;
+    float pct = ratio * 100.f;
 
     auto title = CCLabelBMFont::create("Achievements", "goldFont.fnt");
     title->setAnchorPoint({0.f, 0.5f});
@@ -108,36 +109,30 @@ void AchievementsPlusPopup::buildHeader() {
     title->setPosition({30.f, kPopupH - 22.f});
     m_mainLayer->addChild(title);
 
-    // Overall progress text + pixel-exact bar
+    // Vanilla pill-shaped overall progress bar with text centered inside (like Pause Menu)
     bool usePlayerColors = Mod::get()->getSettingValue<bool>("use-player-colors");
-    ccColor3B fillCol = {125, 240, 68};
+    ccColor3B fillCol = {122, 240, 62};
     if (usePlayerColors) {
         if (auto gm = GameManager::sharedState()) {
             fillCol = gm->colorForIdx(gm->getPlayerColor());
         }
     }
 
-    float barW = 148.f;
-    float barH = 7.f;
-    float barX = 198.f;
-    float barY = kPopupH - 28.f;
+    float barW = 166.f;
+    float barH = 13.f;
+    float barX = 196.f;
+    float barY = kPopupH - 22.f;
 
-    auto barBg = uihelp::makeRect(barW, barH, {54, 28, 12}, 255);
-    barBg->setPosition({barX, barY});
-    m_mainLayer->addChild(barBg);
-
-    if (pct > 0.f) {
-        auto barFill = uihelp::makeRect(std::max(4.f, barW * (pct / 100.f)), barH, fillCol, 255);
-        barFill->setPosition({barX, barY});
-        m_mainLayer->addChild(barFill);
-    }
+    auto pillBar = uihelp::makePillProgressBar(barW, barH, ratio, {46, 24, 11}, fillCol, {26, 14, 6}, 230, 240);
+    pillBar->setPosition({barX, barY});
+    m_mainLayer->addChild(pillBar);
 
     std::string progText = fmt::format("{} / {}  ({:.1f}%)", earned, total, pct);
     auto progLbl = CCLabelBMFont::create(progText.c_str(), "bigFont.fnt");
-    progLbl->setScale(0.27f);
+    progLbl->setScale(0.25f);
     progLbl->setAnchorPoint({0.5f, 0.5f});
-    progLbl->setPosition({barX + barW / 2.f, kPopupH - 16.f});
-    m_mainLayer->addChild(progLbl);
+    progLbl->setPosition({barX + barW / 2.f, barY + 0.3f});
+    m_mainLayer->addChild(progLbl, 3);
 
     // Classic green "Vanilla" button on top right
     auto vanillaMenu = CCMenu::create();
@@ -145,7 +140,7 @@ void AchievementsPlusPopup::buildHeader() {
     vanillaMenu->setContentSize({kPopupW, kPopupH});
     m_mainLayer->addChild(vanillaMenu);
 
-    auto vanillaSpr = ButtonSprite::create("Vanilla", 50, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.46f);
+    auto vanillaSpr = ButtonSprite::create("Vanilla", 50, true, "goldFont.fnt", "GJ_button_01.png", 21.f, 0.46f);
     auto vanillaBtn = CCMenuItemSpriteExtra::create(
         vanillaSpr,
         this,
@@ -154,22 +149,22 @@ void AchievementsPlusPopup::buildHeader() {
     vanillaBtn->setPosition({kPopupW - 50.f, kPopupH - 22.f});
     vanillaMenu->addChild(vanillaBtn);
 
-    // Subtle warm dark-brown divider under header
-    auto divider = uihelp::makeRect(kPopupW - 24.f, 1.5f, {68, 36, 16}, 190);
-    divider->setPosition({12.f, kPopupH - 40.f});
+    // Soft rounded capsule divider under header
+    auto divider = uihelp::makeCapsule(kPopupW - 28.f, 2.f, {64, 34, 14}, 190);
+    divider->setPosition({14.f, kPopupH - 40.f});
     m_mainLayer->addChild(divider);
 }
 
 void AchievementsPlusPopup::buildSidebar() {
-    // Recessed dark-brown well matching native GD panels
-    auto bg = uihelp::makeRoundedBox(kSidebarW, kSidebarH, {78, 42, 18}, 220, 0.5f);
+    // Softly rounded dark-brown inset well with outer rim
+    auto bg = uihelp::makeFramedBox(kSidebarW, kSidebarH, {76, 40, 16}, {36, 18, 8}, 228, 200, 0.72f, 1.4f);
     bg->setPosition({kSidebarX + kSidebarW / 2.f, kSidebarY + kSidebarH / 2.f});
     m_mainLayer->addChild(bg);
 
-    // Vertically scrollable sidebar with rounded stencil clipping
+    // Vertically scrollable sidebar with matching rounded stencil clipping
     m_sidebarScroll = ScrollLayer::create({kSbScrollW, kSbScrollH}, true, true);
-    m_sidebarScroll->setPosition({kSidebarX + 3.f + kSbScrollW / 2.f, kSidebarY + 3.f + kSbScrollH / 2.f});
-    m_sidebarScroll->setStencil(uihelp::makeScrollStencil(kSbScrollW, kSbScrollH, 0.25f));
+    m_sidebarScroll->setPosition({kSidebarX + 4.f + kSbScrollW / 2.f, kSidebarY + 4.f + kSbScrollH / 2.f});
+    m_sidebarScroll->setStencil(uihelp::makeScrollStencil(kSbScrollW, kSbScrollH, 0.60f));
     m_sidebarScroll->setStealingTouches(true);
     m_sidebarScroll->setCancelTouchLimit(8.f);
     m_sidebarScroll->enableTouchClipping(true);
@@ -180,9 +175,12 @@ void AchievementsPlusPopup::buildSidebar() {
     m_sidebarMenu->setPosition({0.f, 0.f});
     m_sidebarScroll->m_contentLayer->addChild(m_sidebarMenu);
 
-    m_sidebarScrollbar = Scrollbar::create(m_sidebarScroll, Scrollbar::Style::GDScrollbar);
-    m_sidebarScrollbar->setThumbColors(ccc4(245, 208, 118, 180), ccc4(255, 232, 158, 240));
-    m_sidebarScrollbar->setPosition({kSidebarX + kSidebarW - 4.5f, kSidebarY + kSidebarH / 2.f});
+    // Vanilla GD slidergroove + round gold sliderthumb scrollbar
+    m_sidebarScrollbar = uihelp::makeVanillaScrollbar(
+        m_sidebarScroll,
+        {kSidebarX + kSidebarW - 8.f, kSidebarY + kSidebarH / 2.f},
+        0.42f
+    );
     m_mainLayer->addChild(m_sidebarScrollbar, 2);
 
     rebuildSidebarButtons();
@@ -192,9 +190,9 @@ void AchievementsPlusPopup::rebuildSidebarButtons() {
     if (!m_sidebarScroll || !m_sidebarMenu) return;
 
     const auto& cats = achdata::getCategories();
-    constexpr float itemH = 27.f;
-    constexpr float gap = 3.f;
-    constexpr float padY = 2.f;
+    constexpr float itemH = 27.5f;
+    constexpr float gap = 3.5f;
+    constexpr float padY = 3.f;
     float btnW = kSbScrollW - 2.f;
 
     float totalH = padY * 2.f + static_cast<float>(cats.size()) * itemH + std::max(0, static_cast<int>(cats.size()) - 1) * gap;
@@ -223,30 +221,33 @@ void AchievementsPlusPopup::rebuildSidebarButtons() {
         node->setContentSize({btnW, itemH});
         node->setAnchorPoint({0.5f, 0.5f});
 
-        ccColor3B btnCol = ccc3(118, 66, 30);
+        ccColor3B btnCol = ccc3(122, 68, 30);
+        ccColor3B borderCol = ccc3(52, 26, 10);
         if (active) {
-            btnCol = ccc3(184, 112, 34);
+            btnCol = ccc3(192, 118, 34);
+            borderCol = ccc3(78, 42, 12);
         } else if (completed) {
-            btnCol = ccc3(62, 108, 46);
+            btnCol = ccc3(58, 114, 46);
+            borderCol = ccc3(24, 54, 18);
         }
 
-        auto btnBg = uihelp::makeRoundedBox(btnW, itemH, btnCol, active ? 255 : 232, 0.25f);
+        auto btnBg = uihelp::makeFramedBox(btnW, itemH, btnCol, borderCol, active ? 255 : 238, 220, 0.43f, 1.2f);
         btnBg->setPosition({btnW / 2.f, itemH / 2.f});
         node->addChild(btnBg);
 
         if (active) {
-            auto indicator = uihelp::makeRect(2.5f, itemH - 7.f, {255, 220, 72}, 255);
-            indicator->setPosition({2.5f, itemH / 2.f});
+            auto indicator = uihelp::makeVerticalPill(3.f, itemH - 10.f, {255, 226, 82}, 255);
+            indicator->setPosition({5.f, itemH / 2.f});
             node->addChild(indicator);
         }
 
         // Category icon
         auto icon = CCSprite::createWithSpriteFrameName(cat.iconFrame.c_str());
         if (icon) {
-            float maxSide = 15.f;
+            float maxSide = 14.5f;
             float sc = std::min(maxSide / icon->getContentWidth(), maxSide / icon->getContentHeight());
             icon->setScale(sc);
-            icon->setPosition({13.5f, itemH / 2.f + 1.5f});
+            icon->setPosition({14.5f, itemH / 2.f + 1.8f});
             if (cat.useTint) icon->setColor(cat.tint);
             node->addChild(icon);
         }
@@ -254,31 +255,27 @@ void AchievementsPlusPopup::rebuildSidebarButtons() {
         // Name
         auto nameLbl = CCLabelBMFont::create(cat.shortName.c_str(), active ? "goldFont.fnt" : "bigFont.fnt");
         nameLbl->setAnchorPoint({0.f, 0.5f});
-        nameLbl->limitLabelWidth(btnW - 55.f, active ? 0.34f : 0.24f, 0.15f);
-        nameLbl->setPosition({25.f, itemH / 2.f + 1.8f});
+        nameLbl->limitLabelWidth(btnW - 55.f, active ? 0.32f : 0.23f, 0.14f);
+        nameLbl->setPosition({25.f, itemH / 2.f + 2.2f});
         node->addChild(nameLbl);
 
         // Count
         std::string cnt = fmt::format("{}/{}", catEarned, catTotal);
         auto cntLbl = CCLabelBMFont::create(cnt.c_str(), "chatFont.fnt");
         cntLbl->setAnchorPoint({1.f, 0.5f});
-        cntLbl->setScale(0.32f);
-        cntLbl->setColor(completed ? ccc3(165, 250, 110) : ccc3(250, 228, 185));
-        cntLbl->setPosition({btnW - 4.5f, itemH / 2.f + 1.8f});
+        cntLbl->setScale(0.30f);
+        cntLbl->setColor(completed ? ccc3(172, 255, 118) : ccc3(252, 232, 192));
+        cntLbl->setPosition({btnW - 5.f, itemH / 2.f + 2.2f});
         node->addChild(cntLbl);
 
-        // Progress bar along bottom edge
-        float barW = btnW - 10.f;
-        auto barBg = uihelp::makeRect(barW, 2.5f, {48, 25, 11}, 235);
-        barBg->setPosition({5.f, 3.2f});
-        node->addChild(barBg);
-
-        if (ratio > 0.f) {
-            ccColor3B fillCol = completed ? ccc3(130, 240, 68) : ccc3(255, 198, 52);
-            auto barFill = uihelp::makeRect(std::max(2.f, barW * ratio), 2.5f, fillCol, 255);
-            barFill->setPosition({5.f, 3.2f});
-            node->addChild(barFill);
-        }
+        // Rounded mini pill progress bar along bottom edge
+        float barW = btnW - 14.f;
+        ccColor3B barFillCol = completed ? ccc3(132, 242, 68) : ccc3(255, 202, 56);
+        ccColor3B barTroughCol = completed ? ccc3(24, 56, 18) : ccc3(48, 25, 11);
+        ccColor3B barOutCol = completed ? ccc3(14, 34, 10) : ccc3(28, 14, 6);
+        auto bar = uihelp::makePillProgressBar(barW, 3.8f, ratio, barTroughCol, barFillCol, barOutCol);
+        bar->setPosition({7.f, 4.8f});
+        node->addChild(bar);
 
         auto btn = CCMenuItemSpriteExtra::create(
             node,
@@ -296,17 +293,20 @@ void AchievementsPlusPopup::rebuildSidebarButtons() {
 }
 
 void AchievementsPlusPopup::buildContentArea() {
-    // Search input (already uses GD's native dark brown box)
-    m_searchInput = TextInput::create(172.f, "Search achievements...", "chatFont.fnt");
+    // Search input with softer rounded vanilla corners
+    m_searchInput = TextInput::create(180.f, "Search achievements...", "chatFont.fnt");
     m_searchInput->setScale(0.92f);
-    m_searchInput->setPosition({kRightX + 80.f, 227.f});
+    if (auto inputBg = m_searchInput->getBGSprite()) {
+        inputBg->setScaleMultiplier(0.62f);
+    }
+    m_searchInput->setPosition({kRightX + 84.f, 227.f});
     m_searchInput->setCallback([this](const std::string& text) {
         m_searchQuery = text;
         this->applyFilterAndResetScroll();
     });
     m_mainLayer->addChild(m_searchInput);
 
-    // Filter pills menu
+    // Rounded beveled vanilla GD filter tabs (matching GD Options menu tabs)
     m_filterMenu = CCMenu::create();
     m_filterMenu->setPosition({0.f, 0.f});
     m_filterMenu->setContentSize({kPopupW, kPopupH});
@@ -318,34 +318,37 @@ void AchievementsPlusPopup::buildContentArea() {
     m_sectionInfoLabel->setScale(0.45f);
     m_sectionInfoLabel->setAnchorPoint({0.f, 0.5f});
     m_sectionInfoLabel->setColor({255, 236, 198});
-    m_sectionInfoLabel->setPosition({kRightX + 3.f, 202.5f});
+    m_sectionInfoLabel->setPosition({kRightX + 4.f, 202.5f});
     m_mainLayer->addChild(m_sectionInfoLabel);
 
     m_resultCountLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_resultCountLabel->setScale(0.40f);
     m_resultCountLabel->setAnchorPoint({1.f, 0.5f});
-    m_resultCountLabel->setColor({240, 206, 142});
-    m_resultCountLabel->setPosition({kRightX + kRightW - 4.f, 202.5f});
+    m_resultCountLabel->setColor({244, 212, 148});
+    m_resultCountLabel->setPosition({kRightX + kRightW - 5.f, 202.5f});
     m_mainLayer->addChild(m_resultCountLabel);
 
-    // Recessed dark-brown cards well
-    auto listBg = uihelp::makeRoundedBox(kRightW, kListH, {78, 42, 18}, 220, 0.5f);
+    // Softly rounded dark-brown cards well with outer rim
+    auto listBg = uihelp::makeFramedBox(kRightW, kListH, {76, 40, 16}, {36, 18, 8}, 228, 200, 0.72f, 1.4f);
     listBg->setPosition({kRightX + kRightW / 2.f, kListY + kListH / 2.f});
     m_mainLayer->addChild(listBg);
 
-    // Virtualized vertical ScrollLayer with rounded stencil clipping
+    // Virtualized vertical ScrollLayer with matching rounded stencil clipping
     m_cardsScroll = ScrollLayer::create({kListScrollW, kListScrollH}, true, true);
-    m_cardsScroll->setPosition({kRightX + 3.f + kListScrollW / 2.f, kListY + 3.f + kListScrollH / 2.f});
-    m_cardsScroll->setStencil(uihelp::makeScrollStencil(kListScrollW, kListScrollH, 0.28f));
+    m_cardsScroll->setPosition({kRightX + 4.f + kListScrollW / 2.f, kListY + 4.f + kListScrollH / 2.f});
+    m_cardsScroll->setStencil(uihelp::makeScrollStencil(kListScrollW, kListScrollH, 0.60f));
     m_cardsScroll->setStealingTouches(true);
     m_cardsScroll->setCancelTouchLimit(8.f);
     m_cardsScroll->enableTouchClipping(true);
     m_cardsScroll->enableScrollClipping(true);
     m_mainLayer->addChild(m_cardsScroll, 1);
 
-    m_cardsScrollbar = Scrollbar::create(m_cardsScroll, Scrollbar::Style::GDScrollbar);
-    m_cardsScrollbar->setThumbColors(ccc4(245, 208, 118, 180), ccc4(255, 232, 158, 240));
-    m_cardsScrollbar->setPosition({kRightX + kRightW - 4.5f, kListY + kListH / 2.f});
+    // Vanilla GD slidergroove + round gold sliderthumb scrollbar
+    m_cardsScrollbar = uihelp::makeVanillaScrollbar(
+        m_cardsScroll,
+        {kRightX + kRightW - 8.f, kListY + kListH / 2.f},
+        0.50f
+    );
     m_mainLayer->addChild(m_cardsScrollbar, 2);
 
     applyFilterAndResetScroll();
@@ -358,42 +361,28 @@ void AchievementsPlusPopup::rebuildFilterPills() {
     struct Pill {
         StatusFilter filter;
         const char* label;
+        const char* activeTexture;
     };
     static const Pill kPills[] = {
-        {StatusFilter::All, "All"},
-        {StatusFilter::Earned, "Done"},
-        {StatusFilter::Locked, "Left"},
+        {StatusFilter::All, "All", "GJ_button_02.png"},      // Cyan (matches active GD Options tab)
+        {StatusFilter::Earned, "Done", "GJ_button_01.png"},  // Green
+        {StatusFilter::Locked, "Left", "GJ_button_06.png"},  // Red
     };
 
-    float pillW = 42.f;
-    float pillH = 19.f;
+    float pillW = 41.f;
     float gap = 4.f;
     float startX = kRightX + kRightW - (3 * pillW + 2 * gap) + pillW / 2.f;
     float y = 227.f;
 
     for (int i = 0; i < 3; ++i) {
         bool active = (m_statusFilter == kPills[i].filter);
-        auto node = CCNode::create();
-        node->setContentSize({pillW, pillH});
-        node->setAnchorPoint({0.5f, 0.5f});
+        const char* tex = active ? kPills[i].activeTexture : "GJ_button_05.png";
+        const char* font = active ? "goldFont.fnt" : "bigFont.fnt";
+        float fontScale = active ? 0.42f : 0.30f;
 
-        ccColor3B bgCol = {92, 50, 22};
-        if (active) {
-            if (kPills[i].filter == StatusFilter::Earned) bgCol = ccc3(56, 148, 52);
-            else if (kPills[i].filter == StatusFilter::Locked) bgCol = ccc3(166, 84, 34);
-            else bgCol = ccc3(186, 116, 36);
-        }
-        auto bg = uihelp::makeRoundedBox(pillW, pillH, bgCol, active ? 255 : 225, 0.28f);
-        bg->setPosition({pillW / 2.f, pillH / 2.f});
-        node->addChild(bg);
-
-        auto lbl = CCLabelBMFont::create(kPills[i].label, active ? "goldFont.fnt" : "bigFont.fnt");
-        lbl->setScale(active ? 0.36f : 0.25f);
-        lbl->setPosition({pillW / 2.f, pillH / 2.f});
-        node->addChild(lbl);
-
+        auto spr = ButtonSprite::create(kPills[i].label, static_cast<int>(pillW), true, font, tex, 21.f, fontScale);
         auto btn = CCMenuItemSpriteExtra::create(
-            node,
+            spr,
             this,
             menu_selector(AchievementsPlusPopup::onFilterSelected)
         );
@@ -467,9 +456,9 @@ void AchievementsPlusPopup::applyFilterAndResetScroll() {
     m_curPadX = 2.f;
     m_curPadY = 3.f;
     m_curGapX = 4.f;
-    m_curGapY = m_curCompact ? 4.f : 3.5f;
+    m_curGapY = m_curCompact ? 4.f : 4.f;
     m_curCardW = (kListScrollW - m_curPadX * 2.f - m_curGapX * (m_curCols - 1)) / static_cast<float>(m_curCols);
-    m_curCardH = m_curCompact ? 52.f : 43.f;
+    m_curCardH = m_curCompact ? 53.f : 44.f;
     m_curTotalRows = (static_cast<int>(m_filtered.size()) + m_curCols - 1) / m_curCols;
 
     if (m_filtered.empty()) {
