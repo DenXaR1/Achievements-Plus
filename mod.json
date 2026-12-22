@@ -1,14 +1,82 @@
 {
-  "geode": "6.1.0",
-  "gd": {
-    "win": "2.2091",
-    "android": "2.2091"
-  },
-  "id": "denxar.tabbed-achievements",
-  "name": "Tabbed Achievements",
-  "version": "v1.1.0",
-  "developer": "DenXaR",
-  "description": "Sort your Geometry Dash achievements into handy category tabs.",
-  "tags": ["interface", "enhancement", "utility"],
-  "early-load": false
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "custom.achievements_plus",
+	"name": "Achievements Plus",
+	"version": "v1.0.0",
+	"developer": "Community",
+	"description": "Refreshed achievements menu with categories, real reward icons, live search, filters, and progress tracking.",
+	"resources": {
+		"files": [
+			"resources/achievements.json"
+		]
+	},
+	"tags": [
+		"enhancement",
+		"interface",
+		"offline"
+	],
+	"incompatibilities": {
+		"therisinglegend.achievements_reimagined": {
+			"breaking": false,
+			"version": ">=1.0.0"
+		},
+		"limegradient.betterachievements": {
+			"breaking": false,
+			"version": ">=1.0.0"
+		}
+	},
+	"settings": {
+		"visual-header": {
+			"name": "Appearance",
+			"type": "title",
+			"description": "Visual options for the refreshed achievements menu."
+		},
+		"use-player-colors": {
+			"name": "Use Player Colors",
+			"description": "Color unlocked reward icons and progress bars using your active player colors.",
+			"type": "bool",
+			"default": true
+		},
+		"compact-grid": {
+			"name": "Compact 2-Column Grid",
+			"description": "Display achievement cards in a compact two-column grid instead of wide single-column cards.",
+			"type": "bool",
+			"default": false
+		},
+		"show-stat-progress": {
+			"name": "Show Stat Progress",
+			"description": "Show live current / target counters and mini progress bars on milestone achievements.",
+			"type": "bool",
+			"default": true
+		},
+		"behavior-header": {
+			"name": "Behavior",
+			"type": "title",
+			"description": "Sorting, filtering, and integration options."
+		},
+		"uncompleted-first": {
+			"name": "Uncompleted First",
+			"description": "Show uncompleted achievements above completed ones inside each category.",
+			"type": "bool",
+			"default": true
+		},
+		"show-secret-hints": {
+			"name": "Reveal Secret Hints",
+			"description": "Show descriptive hints (such as vault codes) on secret achievements.",
+			"type": "bool",
+			"default": false
+		},
+		"replace-vanilla": {
+			"name": "Replace Vanilla Menu",
+			"description": "Open Achievements Plus directly when pressing the Achievements button on the main menu.",
+			"type": "bool",
+			"default": true
+		}
+	}
 }

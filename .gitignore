@@ -1,5 +1,6 @@
 build/
 build-*/
 *.geode
-*.dll
-*.so
+.DS_Store
+.vscode/
+.idea/

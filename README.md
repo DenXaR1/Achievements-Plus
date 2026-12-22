@@ -1,35 +1,55 @@
-# Tabbed Achievements
+# Achievements Plus (Geode 6.1.0 / GD 2.2091)
 
-Finding one achievement in Geometry Dash's long list can take a while. **Tabbed
-Achievements** adds a small row of category tabs to the game's achievements
-screen, so you can browse the full list or narrow it down.
+Полностью обновлённое меню достижений для Geometry Dash **2.2091** на базе **Geode 6.1.0**.
 
-## Categories
+## Что внутри
 
-- **All** — every achievement
-- **Levels** — level, demon, gauntlet, and map-pack achievements
-- **Stars** — stars, moons, shards, orbs, and diamonds
-- **Coins** — coin-related achievements
-- **General** — play, creator, and social milestones
-- **Other** — achievements that do not fit the categories above
+- **Двухпанельный дашборд** вместо одного длинного списка:
+  - Слева — прокручиваемая панель из **12 категорий** (`All`, `Main Levels`, `The Tower`, `Spinoffs`, `Demons & Insanes`, `Online Levels`, `Collectibles`, `Gameplay Stats`, `Shards of Power`, `Paths of Power`, `Social & Creator`, `Secrets & Vaults`) с иконками, счётчиком `получено / всего` и мини-прогрессбаром.
+  - Справа — карточки достижений в `ScrollLayer` (обычный список или компактная сетка в 2 колонки).
+- **Настоящие иконки наград** через `GJItemIcon` (куб, корабль, шар, НЛО, волна, робот, паук, свинг, джетпак, цвета, след, эффект смерти или секретная монета для `rewardID = -1`). При нажатии на иконку открывается стандартное окно `ItemInfoPopup`.
+- **Живой поиск** по названию, описанию и ключу (`TextInput`).
+- **Фильтры статуса**: `All` / `Done` / `Left`.
+- **Прогресс-бары по статистике** для всех числовых достижений (звёзды, луны, алмазы, монеты, демоны, инсейны, прыжки, попытки, дейли, мап-паки, гаунтлеты, листы, лайки, оценки сложности, осколки, пути силы и уничтоженные игроки).
+- **База всех 572 достижений 2.2091** (`resources/achievements.json`) + автоматическое подмешивание любых новых ачивок из `AchievementManager::sharedState()->m_allAchievements`.
+- **Кнопка `Vanilla`** в правом верхнем углу для быстрого открытия оригинального меню игры.
+- **Настройки мода** (`mod.json`): цвета игрока, компактная сетка, отображение прогресса, сначала невыполненные, подсказки к секретам (коды хранилищ), замена ванильного меню.
 
-The mod keeps the game's original achievement entries and paging. It only filters
-the list shown on screen; it does not change saves, progress, or unlock status.
-Categories are inferred from achievement IDs, so a future game update may place
-some achievements in **Other** until the matching rules are updated.
+> Интерфейс внутри игры оставлен на английском, так как стандартные шрифты Geometry Dash (`bigFont.fnt`, `goldFont.fnt`, `chatFont.fnt`) не содержат кириллических символов.
 
-## Compatibility
+## Как собрать `.geode`
 
-Configured for Geometry Dash 2.2091 and Geode 6.1.0 on Windows x64, Android
-32-bit, and Android 64-bit.
+### Вариант 1: Локально (Geode CLI + SDK 6.1.0)
+Убедитесь, что установлены CMake, компилятор (MSVC на Windows / NDK на Android / Xcode на macOS), [Geode CLI](https://github.com/geode-sdk/cli) и задана переменная окружения `GEODE_SDK`, указывающая на SDK **6.1.0**.
 
-## Install
+```bash
+cd achievements-plus
+geode build
+```
 
-Download the combined `.geode` file from the latest successful workflow run's
-**Artifacts** section, then open it with Geode to install.
+Готовый файл `custom.achievements_plus.geode` появится в папке `build/`. Скопируйте его в `geode/mods/` и перезапустите игру.
 
-## Build
+### Вариант 2: Автоматически через GitHub Actions
+В проекте уже есть готовый `.github/workflows/multi-platform.yml`:
+1. Загрузите содержимое архива в новый репозиторий на GitHub.
+2. Перейдите во вкладку **Actions** — сборка автоматически запустится для **Windows, macOS, iOS, Android32 и Android64**.
+3. Скачайте объединённый `.geode` файл из артефакта **Build Output**.
 
-The GitHub Actions workflow builds each supported platform and combines their
-binaries into one installable `.geode` package. To build locally, install Geode
-SDK 6.1.0, set `GEODE_SDK` to the SDK directory, and build this CMake project.
+## Структура проекта
+
+```text
+achievements-plus/
+├── .github/workflows/multi-platform.yml
+├── resources/achievements.json
+├── src/
+│   ├── main.cpp
+│   ├── AchievementData.hpp / .cpp
+│   ├── AchievementCard.hpp / .cpp
+│   └── AchievementsPlusPopup.hpp / .cpp
+├── CMakeLists.txt
+├── mod.json
+├── logo.png
+├── about.md
+├── changelog.md
+└── README.md
+```
