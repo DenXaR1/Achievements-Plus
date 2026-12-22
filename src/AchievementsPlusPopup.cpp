@@ -2,19 +2,54 @@
 #include "AchievementCard.hpp"
 
 #include <algorithm>
-#include <cmath>
 
 using namespace geode::prelude;
 
 namespace {
-    constexpr float kPopupW = 480.f;
-    constexpr float kPopupH = 295.f;
+    constexpr float kPopupW = 470.f;
+    constexpr float kPopupH = 285.f;
+
     constexpr float kSidebarX = 12.f;
-    constexpr float kSidebarW = 124.f;
-    constexpr float kPanelY = 14.f;
-    constexpr float kPanelH = 228.f;
-    constexpr float kRightX = 144.f;
-    constexpr float kRightW = 324.f;
+    constexpr float kSidebarY = 12.f;
+    constexpr float kSidebarW = 118.f;
+    constexpr float kSidebarH = 226.f;
+
+    constexpr float kRightX = 138.f;
+    constexpr float kRightW = 320.f;
+    constexpr float kListY = 12.f;
+    constexpr float kListH = 180.f;
+
+    CCScale9Sprite* makeRoundedBox(float w, float h, ccColor3B color, GLubyte opacity = 235, float scale = 0.35f) {
+        auto spr = CCScale9Sprite::create("square02b_001.png");
+        spr->setContentSize({w / scale, h / scale});
+        spr->setScale(scale);
+        spr->setColor(color);
+        spr->setOpacity(opacity);
+        return spr;
+    }
+
+    CCLayerColor* makeRect(float w, float h, ccColor3B color, GLubyte opacity = 255) {
+        auto rect = CCLayerColor::create({color.r, color.g, color.b, opacity}, w, h);
+        rect->ignoreAnchorPointForPosition(false);
+        rect->setAnchorPoint({0.f, 0.5f});
+        return rect;
+    }
+
+    // Cache the parsed JSON dataset across opens so opening/closing is instant
+    std::vector<AchievementEntry>& getCachedAchievements(bool revealHints) {
+        static std::vector<AchievementEntry> s_cache;
+        static bool s_cachedHints = false;
+        static bool s_loaded = false;
+
+        if (!s_loaded || s_cachedHints != revealHints) {
+            s_cache = achdata::loadAllAchievements(revealHints);
+            s_cachedHints = revealHints;
+            s_loaded = true;
+        } else {
+            achdata::refreshProgress(s_cache);
+        }
+        return s_cache;
+    }
 }
 
 AchievementsPlusPopup* AchievementsPlusPopup::create() {
@@ -31,12 +66,12 @@ bool AchievementsPlusPopup::init() {
     if (!Popup::init(kPopupW, kPopupH)) return false;
 
     bool revealHints = Mod::get()->getSettingValue<bool>("show-secret-hints");
-    m_allAchievements = achdata::loadAllAchievements(revealHints);
+    m_allAchievements = getCachedAchievements(revealHints);
 
     this->setID("achievements-plus-popup");
     this->setZOrder(100);
 
-    // Decorative corner accents
+    // Subtle corner accents
     for (int i = 0; i < 4; ++i) {
         auto corner = CCSprite::createWithSpriteFrameName("dailyLevelCorner_001.png");
         if (!corner) break;
@@ -46,7 +81,7 @@ bool AchievementsPlusPopup::init() {
         corner->setPosition({right ? kPopupW : 0.f, top ? kPopupH : 0.f});
         corner->setFlipX(right);
         corner->setFlipY(top);
-        corner->setScale(0.7f);
+        corner->setScale(0.62f);
         m_mainLayer->addChild(corner, 5);
     }
 
@@ -67,11 +102,11 @@ void AchievementsPlusPopup::buildHeader() {
 
     auto title = CCLabelBMFont::create("Achievements", "goldFont.fnt");
     title->setAnchorPoint({0.f, 0.5f});
-    title->setScale(0.72f);
-    title->setPosition({34.f, kPopupH - 22.f});
+    title->setScale(0.70f);
+    title->setPosition({30.f, kPopupH - 22.f});
     m_mainLayer->addChild(title);
 
-    // Overall progress pill + bar
+    // Overall progress text + pixel-exact bar
     bool usePlayerColors = Mod::get()->getSettingValue<bool>("use-player-colors");
     ccColor3B fillCol = {110, 235, 130};
     if (usePlayerColors) {
@@ -80,89 +115,71 @@ void AchievementsPlusPopup::buildHeader() {
         }
     }
 
-    float barW = 148.f;
-    float barH = 8.f;
-    float barX = 212.f;
-    float barY = kPopupH - 27.f;
+    float barW = 146.f;
+    float barH = 6.5f;
+    float barX = 198.f;
+    float barY = kPopupH - 28.f;
 
-    auto barBg = CCScale9Sprite::create("square02b_001.png");
-    barBg->setContentSize({barW, barH});
-    barBg->setAnchorPoint({0.f, 0.5f});
+    auto barBg = makeRect(barW, barH, {18, 24, 38}, 255);
     barBg->setPosition({barX, barY});
-    barBg->setColor({18, 24, 38});
     m_mainLayer->addChild(barBg);
 
     if (pct > 0.f) {
-        auto barFill = CCScale9Sprite::create("square02b_001.png");
-        barFill->setContentSize({std::max(5.f, barW * (pct / 100.f)), barH});
-        barFill->setAnchorPoint({0.f, 0.5f});
+        auto barFill = makeRect(std::max(4.f, barW * (pct / 100.f)), barH, fillCol, 255);
         barFill->setPosition({barX, barY});
-        barFill->setColor(fillCol);
         m_mainLayer->addChild(barFill);
     }
 
     std::string progText = fmt::format("{} / {}  ({:.1f}%)", earned, total, pct);
     auto progLbl = CCLabelBMFont::create(progText.c_str(), "bigFont.fnt");
-    progLbl->setScale(0.28f);
+    progLbl->setScale(0.27f);
     progLbl->setAnchorPoint({0.5f, 0.5f});
     progLbl->setPosition({barX + barW / 2.f, kPopupH - 16.f});
     m_mainLayer->addChild(progLbl);
 
-    // Subtle "Vanilla" button to open the original GD dialog
+    // "Vanilla" button on top right
     auto vanillaMenu = CCMenu::create();
     vanillaMenu->setPosition({0.f, 0.f});
     vanillaMenu->setContentSize({kPopupW, kPopupH});
     m_mainLayer->addChild(vanillaMenu);
 
-    auto vanillaSpr = ButtonSprite::create("Vanilla", 48, true, "bigFont.fnt", "GJ_button_05.png", 18.f, 0.34f);
+    auto vanillaSpr = ButtonSprite::create("Vanilla", 46, true, "bigFont.fnt", "GJ_button_05.png", 17.f, 0.34f);
     auto vanillaBtn = CCMenuItemSpriteExtra::create(
         vanillaSpr,
         this,
         menu_selector(AchievementsPlusPopup::onOpenVanilla)
     );
-    vanillaBtn->setPosition({kPopupW - 56.f, kPopupH - 22.f});
+    vanillaBtn->setPosition({kPopupW - 50.f, kPopupH - 22.f});
     vanillaMenu->addChild(vanillaBtn);
 
-    // Divider line under header
-    auto divider = CCScale9Sprite::create("square02b_001.png");
-    divider->setContentSize({kPopupW - 24.f, 2.f});
-    divider->setPosition({kPopupW / 2.f, kPopupH - 42.f});
-    divider->setColor({90, 125, 185});
-    divider->setOpacity(110);
+    // Thin pixel-exact divider under header
+    auto divider = makeRect(kPopupW - 24.f, 1.5f, {105, 145, 210}, 120);
+    divider->setPosition({12.f, kPopupH - 40.f});
     m_mainLayer->addChild(divider);
 }
 
 void AchievementsPlusPopup::buildSidebar() {
-    auto bg = CCScale9Sprite::create("square02b_001.png");
-    bg->setContentSize({kSidebarW, kPanelH});
-    bg->setAnchorPoint({0.f, 0.f});
-    bg->setPosition({kSidebarX, kPanelY});
-    bg->setColor({20, 26, 42});
-    bg->setOpacity(225);
+    auto bg = makeRoundedBox(kSidebarW, kSidebarH, {20, 26, 42}, 230, 0.5f);
+    bg->setPosition({kSidebarX + kSidebarW / 2.f, kSidebarY + kSidebarH / 2.f});
     m_mainLayer->addChild(bg);
 
-    m_sidebarScroll = ScrollLayer::create({kSidebarW - 4.f, kPanelH - 8.f});
-    m_sidebarScroll->setPosition({kSidebarX + 2.f, kPanelY + 4.f});
-    m_mainLayer->addChild(m_sidebarScroll);
+    m_sidebarMenu = CCMenu::create();
+    m_sidebarMenu->setPosition({0.f, 0.f});
+    m_sidebarMenu->setContentSize({kPopupW, kPopupH});
+    m_mainLayer->addChild(m_sidebarMenu);
 
     rebuildSidebarButtons();
 }
 
 void AchievementsPlusPopup::rebuildSidebarButtons() {
-    if (!m_sidebarScroll) return;
-    auto content = m_sidebarScroll->m_contentLayer;
-    content->removeAllChildren();
+    if (!m_sidebarMenu) return;
+    m_sidebarMenu->removeAllChildren();
 
     const auto& cats = achdata::getCategories();
-    constexpr float itemH = 29.f;
-    constexpr float gap = 3.f;
-    float totalH = std::max(kPanelH - 8.f, static_cast<float>(cats.size()) * (itemH + gap) + 6.f);
-    content->setContentSize({kSidebarW - 4.f, totalH});
-
-    auto menu = CCMenu::create();
-    menu->setPosition({0.f, 0.f});
-    menu->setContentSize(content->getContentSize());
-    content->addChild(menu);
+    constexpr float itemH = 16.5f;
+    constexpr float gap = 2.f;
+    constexpr float topPad = 3.f;
+    float btnW = kSidebarW - 6.f;
 
     for (size_t i = 0; i < cats.size(); ++i) {
         const auto& cat = cats[i];
@@ -178,33 +195,33 @@ void AchievementsPlusPopup::rebuildSidebarButtons() {
         }
         float ratio = catTotal > 0 ? static_cast<float>(catEarned) / static_cast<float>(catTotal) : 0.f;
 
-        float btnW = kSidebarW - 10.f;
         auto node = CCNode::create();
         node->setContentSize({btnW, itemH});
         node->setAnchorPoint({0.5f, 0.5f});
 
-        auto btnBg = CCScale9Sprite::create("square02b_001.png");
-        btnBg->setContentSize({btnW, itemH});
+        auto btnBg = makeRoundedBox(
+            btnW,
+            itemH,
+            active ? ccc3(58, 98, 168) : ccc3(30, 40, 62),
+            active ? 250 : 210,
+            0.22f
+        );
         btnBg->setPosition({btnW / 2.f, itemH / 2.f});
-        btnBg->setColor(active ? ccc3(58, 96, 165) : ccc3(32, 42, 66));
-        btnBg->setOpacity(active ? 250 : 205);
         node->addChild(btnBg);
 
         if (active) {
-            auto indicator = CCScale9Sprite::create("square02b_001.png");
-            indicator->setContentSize({3.f, itemH - 8.f});
-            indicator->setPosition({3.5f, itemH / 2.f});
-            indicator->setColor({115, 225, 255});
+            auto indicator = makeRect(2.5f, itemH - 5.f, {120, 225, 255}, 255);
+            indicator->setPosition({2.f, itemH / 2.f});
             node->addChild(indicator);
         }
 
         // Icon
         auto icon = CCSprite::createWithSpriteFrameName(cat.iconFrame.c_str());
         if (icon) {
-            float maxSide = 15.f;
+            float maxSide = 11.f;
             float sc = std::min(maxSide / icon->getContentWidth(), maxSide / icon->getContentHeight());
             icon->setScale(sc);
-            icon->setPosition({14.f, itemH / 2.f + 1.5f});
+            icon->setPosition({11.f, itemH / 2.f + 0.5f});
             if (cat.useTint) icon->setColor(cat.tint);
             node->addChild(icon);
         }
@@ -212,34 +229,28 @@ void AchievementsPlusPopup::rebuildSidebarButtons() {
         // Name
         auto nameLbl = CCLabelBMFont::create(cat.shortName.c_str(), active ? "goldFont.fnt" : "bigFont.fnt");
         nameLbl->setAnchorPoint({0.f, 0.5f});
-        nameLbl->limitLabelWidth(btnW - 60.f, active ? 0.34f : 0.25f, 0.16f);
-        nameLbl->setPosition({26.f, itemH / 2.f + 2.f});
+        nameLbl->limitLabelWidth(btnW - 50.f, active ? 0.28f : 0.20f, 0.13f);
+        nameLbl->setPosition({20.f, itemH / 2.f + 0.8f});
         node->addChild(nameLbl);
 
         // Count
         std::string cnt = fmt::format("{}/{}", catEarned, catTotal);
         auto cntLbl = CCLabelBMFont::create(cnt.c_str(), "chatFont.fnt");
         cntLbl->setAnchorPoint({1.f, 0.5f});
-        cntLbl->setScale(0.36f);
+        cntLbl->setScale(0.30f);
         cntLbl->setColor(catEarned == catTotal && catTotal > 0 ? ccc3(120, 245, 145) : ccc3(185, 205, 235));
-        cntLbl->setPosition({btnW - 5.f, itemH / 2.f + 2.f});
+        cntLbl->setPosition({btnW - 4.f, itemH / 2.f + 0.8f});
         node->addChild(cntLbl);
 
-        // Mini progress bar along bottom edge
-        float barW = btnW - 14.f;
-        auto barBg = CCScale9Sprite::create("square02b_001.png");
-        barBg->setContentSize({barW, 2.5f});
-        barBg->setAnchorPoint({0.f, 0.5f});
-        barBg->setPosition({7.f, 4.f});
-        barBg->setColor({18, 22, 34});
+        // Tiny progress bar along bottom edge
+        float barW = btnW - 10.f;
+        auto barBg = makeRect(barW, 1.5f, {16, 20, 32}, 220);
+        barBg->setPosition({5.f, 1.8f});
         node->addChild(barBg);
 
         if (ratio > 0.f) {
-            auto barFill = CCScale9Sprite::create("square02b_001.png");
-            barFill->setContentSize({std::max(2.f, barW * ratio), 2.5f});
-            barFill->setAnchorPoint({0.f, 0.5f});
-            barFill->setPosition({7.f, 4.f});
-            barFill->setColor(catEarned == catTotal ? ccc3(110, 235, 130) : ccc3(95, 195, 255));
+            auto barFill = makeRect(std::max(2.f, barW * ratio), 1.5f, catEarned == catTotal ? ccc3(110, 235, 130) : ccc3(95, 195, 255), 255);
+            barFill->setPosition({5.f, 1.8f});
             node->addChild(barFill);
         }
 
@@ -250,22 +261,20 @@ void AchievementsPlusPopup::rebuildSidebarButtons() {
         );
         btn->setTag(static_cast<int>(cat.id));
         btn->m_scaleMultiplier = 1.03f;
-        float y = totalH - 4.f - (static_cast<float>(i) * (itemH + gap)) - itemH / 2.f;
-        btn->setPosition({(kSidebarW - 4.f) / 2.f, y});
-        menu->addChild(btn);
+        float y = kSidebarY + kSidebarH - topPad - (static_cast<float>(i) * (itemH + gap)) - itemH / 2.f;
+        btn->setPosition({kSidebarX + kSidebarW / 2.f, y});
+        m_sidebarMenu->addChild(btn);
     }
-
-    m_sidebarScroll->moveToTop();
 }
 
 void AchievementsPlusPopup::buildContentArea() {
     // Search input
-    m_searchInput = TextInput::create(182.f, "Search achievements...", "chatFont.fnt");
-    m_searchInput->setScale(0.95f);
-    m_searchInput->setPosition({kRightX + 86.f, kPanelY + kPanelH - 13.f});
+    m_searchInput = TextInput::create(176.f, "Search achievements...", "chatFont.fnt");
+    m_searchInput->setScale(0.92f);
+    m_searchInput->setPosition({kRightX + 82.f, 227.f});
     m_searchInput->setCallback([this](const std::string& text) {
         m_searchQuery = text;
-        this->rebuildList();
+        this->applyFilterAndResetPage();
     });
     m_mainLayer->addChild(m_searchInput);
 
@@ -276,29 +285,49 @@ void AchievementsPlusPopup::buildContentArea() {
     m_mainLayer->addChild(m_filterMenu);
     rebuildFilterPills();
 
-    // Active category / result count label
+    // Info label + pagination row (y = 202)
     m_sectionInfoLabel = CCLabelBMFont::create("", "chatFont.fnt");
-    m_sectionInfoLabel->setScale(0.46f);
+    m_sectionInfoLabel->setScale(0.42f);
     m_sectionInfoLabel->setAnchorPoint({0.f, 0.5f});
     m_sectionInfoLabel->setColor({185, 205, 238});
-    m_sectionInfoLabel->setPosition({kRightX + 2.f, kPanelY + kPanelH - 32.f});
+    m_sectionInfoLabel->setPosition({kRightX + 2.f, 202.f});
     m_mainLayer->addChild(m_sectionInfoLabel);
 
-    // Scroll list background
-    float listH = kPanelH - 42.f;
-    auto listBg = CCScale9Sprite::create("square02b_001.png");
-    listBg->setContentSize({kRightW, listH});
-    listBg->setAnchorPoint({0.f, 0.f});
-    listBg->setPosition({kRightX, kPanelY});
-    listBg->setColor({16, 22, 36});
-    listBg->setOpacity(210);
+    auto pageMenu = CCMenu::create();
+    pageMenu->setPosition({0.f, 0.f});
+    pageMenu->setContentSize({kPopupW, kPopupH});
+    m_mainLayer->addChild(pageMenu);
+
+    auto prevSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+    prevSpr->setScale(0.42f);
+    m_prevBtn = CCMenuItemSpriteExtra::create(prevSpr, this, menu_selector(AchievementsPlusPopup::onPrevPage));
+    m_prevBtn->setPosition({kRightX + kRightW - 62.f, 202.f});
+    pageMenu->addChild(m_prevBtn);
+
+    m_pageLabel = CCLabelBMFont::create("1 / 1", "bigFont.fnt");
+    m_pageLabel->setScale(0.26f);
+    m_pageLabel->setPosition({kRightX + kRightW - 35.f, 202.f});
+    m_mainLayer->addChild(m_pageLabel);
+
+    auto nextSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+    nextSpr->setFlipX(true);
+    nextSpr->setScale(0.42f);
+    m_nextBtn = CCMenuItemSpriteExtra::create(nextSpr, this, menu_selector(AchievementsPlusPopup::onNextPage));
+    m_nextBtn->setPosition({kRightX + kRightW - 8.f, 202.f});
+    pageMenu->addChild(m_nextBtn);
+
+    // Cards container background
+    auto listBg = makeRoundedBox(kRightW, kListH, {16, 22, 36}, 220, 0.5f);
+    listBg->setPosition({kRightX + kRightW / 2.f, kListY + kListH / 2.f});
     m_mainLayer->addChild(listBg);
 
-    m_listScroll = ScrollLayer::create({kRightW - 4.f, listH - 4.f});
-    m_listScroll->setPosition({kRightX + 2.f, kPanelY + 2.f});
-    m_mainLayer->addChild(m_listScroll);
+    // Cards container (no ScrollLayer needed — instant page swaps, zero clipping bugs!)
+    m_cardsContainer = CCNode::create();
+    m_cardsContainer->setPosition({kRightX, kListY});
+    m_cardsContainer->setContentSize({kRightW, kListH});
+    m_mainLayer->addChild(m_cardsContainer);
 
-    rebuildList();
+    applyFilterAndResetPage();
 }
 
 void AchievementsPlusPopup::rebuildFilterPills() {
@@ -315,11 +344,11 @@ void AchievementsPlusPopup::rebuildFilterPills() {
         {StatusFilter::Locked, "Left"},
     };
 
-    float pillW = 44.f;
-    float pillH = 22.f;
+    float pillW = 42.f;
+    float pillH = 19.f;
     float gap = 4.f;
     float startX = kRightX + kRightW - (3 * pillW + 2 * gap) + pillW / 2.f;
-    float y = kPanelY + kPanelH - 13.f;
+    float y = 227.f;
 
     for (int i = 0; i < 3; ++i) {
         bool active = (m_statusFilter == kPills[i].filter);
@@ -327,20 +356,16 @@ void AchievementsPlusPopup::rebuildFilterPills() {
         node->setContentSize({pillW, pillH});
         node->setAnchorPoint({0.5f, 0.5f});
 
-        auto bg = CCScale9Sprite::create("square02b_001.png");
-        bg->setContentSize({pillW, pillH});
-        bg->setPosition({pillW / 2.f, pillH / 2.f});
+        ccColor3B bgCol = {30, 40, 62};
         if (active) {
-            bg->setColor(kPills[i].filter == StatusFilter::Earned ? ccc3(52, 138, 78) : ccc3(64, 108, 185));
-            bg->setOpacity(255);
-        } else {
-            bg->setColor({32, 42, 66});
-            bg->setOpacity(215);
+            bgCol = (kPills[i].filter == StatusFilter::Earned) ? ccc3(48, 134, 74) : ccc3(60, 104, 182);
         }
+        auto bg = makeRoundedBox(pillW, pillH, bgCol, active ? 255 : 220, 0.28f);
+        bg->setPosition({pillW / 2.f, pillH / 2.f});
         node->addChild(bg);
 
         auto lbl = CCLabelBMFont::create(kPills[i].label, active ? "goldFont.fnt" : "bigFont.fnt");
-        lbl->setScale(active ? 0.38f : 0.28f);
+        lbl->setScale(active ? 0.34f : 0.24f);
         lbl->setPosition({pillW / 2.f, pillH / 2.f});
         node->addChild(lbl);
 
@@ -355,21 +380,13 @@ void AchievementsPlusPopup::rebuildFilterPills() {
     }
 }
 
-void AchievementsPlusPopup::rebuildList() {
-    if (!m_listScroll) return;
-
-    auto content = m_listScroll->m_contentLayer;
-    content->removeAllChildren();
-
-    bool compact = Mod::get()->getSettingValue<bool>("compact-grid");
+void AchievementsPlusPopup::applyFilterAndResetPage() {
     bool uncompletedFirst = Mod::get()->getSettingValue<bool>("uncompleted-first");
-    bool showStatProgress = Mod::get()->getSettingValue<bool>("show-stat-progress");
-    bool usePlayerColors = Mod::get()->getSettingValue<bool>("use-player-colors");
-
+    bool compact = Mod::get()->getSettingValue<bool>("compact-grid");
     std::string q = achdata::toLowerASCII(m_searchQuery);
 
-    std::vector<const AchievementEntry*> filtered;
-    filtered.reserve(m_allAchievements.size());
+    m_filtered.clear();
+    m_filtered.reserve(m_allAchievements.size());
 
     int catDone = 0;
     int catTotal = 0;
@@ -388,56 +405,80 @@ void AchievementsPlusPopup::rebuildList() {
             std::string hay = achdata::toLowerASCII(e.title + " " + e.description + " " + e.achievedDescription + " " + e.key);
             if (hay.find(q) == std::string::npos) continue;
         }
-
-        filtered.push_back(&e);
+        m_filtered.push_back(&e);
     }
 
     if (uncompletedFirst) {
-        std::stable_sort(filtered.begin(), filtered.end(), [](const AchievementEntry* a, const AchievementEntry* b) {
+        std::stable_sort(m_filtered.begin(), m_filtered.end(), [](const AchievementEntry* a, const AchievementEntry* b) {
             return (!a->isEarned && b->isEarned);
         });
     }
 
+    int perPage = compact ? 6 : 4;
+    m_totalPages = std::max(1, (static_cast<int>(m_filtered.size()) + perPage - 1) / perPage);
+    m_currentPage = 0;
+
     if (m_sectionInfoLabel) {
         const auto& meta = achdata::getCategoryMeta(m_selectedCategory);
-        std::string info = fmt::format("{}  -  {} / {} completed  (showing {})", meta.name, catDone, catTotal, filtered.size());
+        std::string info = fmt::format("{}  ({}/{})", meta.name, catDone, catTotal);
         m_sectionInfoLabel->setString(info.c_str());
     }
 
-    float viewW = kRightW - 4.f;
-    float viewH = kPanelH - 46.f;
+    renderCurrentPage();
+}
 
-    if (filtered.empty()) {
-        content->setContentSize({viewW, viewH});
+void AchievementsPlusPopup::renderCurrentPage() {
+    if (!m_cardsContainer) return;
+    m_cardsContainer->removeAllChildren();
+
+    bool compact = Mod::get()->getSettingValue<bool>("compact-grid");
+    bool showStatProgress = Mod::get()->getSettingValue<bool>("show-stat-progress");
+    bool usePlayerColors = Mod::get()->getSettingValue<bool>("use-player-colors");
+    bool showCategoryTag = (m_selectedCategory == AchievementCategory::All);
+
+    if (m_pageLabel) {
+        std::string p = fmt::format("{} / {}", m_currentPage + 1, m_totalPages);
+        m_pageLabel->setString(p.c_str());
+    }
+    if (m_prevBtn) {
+        m_prevBtn->setEnabled(m_currentPage > 0);
+        m_prevBtn->setOpacity(m_currentPage > 0 ? 255 : 90);
+    }
+    if (m_nextBtn) {
+        m_nextBtn->setEnabled(m_currentPage + 1 < m_totalPages);
+        m_nextBtn->setOpacity(m_currentPage + 1 < m_totalPages ? 255 : 90);
+    }
+
+    if (m_filtered.empty()) {
         auto emptyLbl = CCLabelBMFont::create("No achievements match your filter.", "bigFont.fnt");
-        emptyLbl->setScale(0.38f);
+        emptyLbl->setScale(0.34f);
         emptyLbl->setColor({170, 185, 215});
-        emptyLbl->setPosition({viewW / 2.f, viewH / 2.f});
-        content->addChild(emptyLbl);
-        m_listScroll->moveToTop();
+        emptyLbl->setPosition({kRightW / 2.f, kListH / 2.f});
+        m_cardsContainer->addChild(emptyLbl);
         return;
     }
 
     int cols = compact ? 2 : 1;
+    int rows = compact ? 3 : 4;
+    int perPage = cols * rows;
+
     float padX = 5.f;
-    float padY = 5.f;
+    float padY = 4.f;
     float gapX = 5.f;
-    float gapY = 5.f;
-    float cardW = (viewW - padX * 2.f - gapX * (cols - 1)) / static_cast<float>(cols);
-    float cardH = compact ? 74.f : 52.f;
+    float gapY = compact ? 4.f : 3.f;
+    float cardW = (kRightW - padX * 2.f - gapX * (cols - 1)) / static_cast<float>(cols);
+    float cardH = (kListH - padY * 2.f - gapY * (rows - 1)) / static_cast<float>(rows);
 
-    int rows = (static_cast<int>(filtered.size()) + cols - 1) / cols;
-    float totalH = std::max(viewH, padY * 2.f + rows * cardH + std::max(0, rows - 1) * gapY);
-    content->setContentSize({viewW, totalH});
+    int startIdx = m_currentPage * perPage;
+    int endIdx = std::min(static_cast<int>(m_filtered.size()), startIdx + perPage);
 
-    bool showCategoryTag = (m_selectedCategory == AchievementCategory::All);
-
-    for (size_t i = 0; i < filtered.size(); ++i) {
-        int r = static_cast<int>(i) / cols;
-        int c = static_cast<int>(i) % cols;
+    for (int i = startIdx; i < endIdx; ++i) {
+        int localIdx = i - startIdx;
+        int r = localIdx / cols;
+        int c = localIdx % cols;
 
         auto card = AchievementCard::create(
-            *filtered[i],
+            *m_filtered[i],
             cardW,
             cardH,
             compact,
@@ -448,12 +489,10 @@ void AchievementsPlusPopup::rebuildList() {
         if (!card) continue;
 
         float x = padX + c * (cardW + gapX);
-        float y = totalH - padY - (r + 1) * cardH - r * gapY;
+        float y = kListH - padY - (r + 1) * cardH - r * gapY;
         card->setPosition({x, y});
-        content->addChild(card);
+        m_cardsContainer->addChild(card);
     }
-
-    m_listScroll->moveToTop();
 }
 
 void AchievementsPlusPopup::onCategorySelected(CCObject* sender) {
@@ -461,7 +500,7 @@ void AchievementsPlusPopup::onCategorySelected(CCObject* sender) {
     if (m_selectedCategory == cat) return;
     m_selectedCategory = cat;
     rebuildSidebarButtons();
-    rebuildList();
+    applyFilterAndResetPage();
 }
 
 void AchievementsPlusPopup::onFilterSelected(CCObject* sender) {
@@ -469,7 +508,19 @@ void AchievementsPlusPopup::onFilterSelected(CCObject* sender) {
     if (m_statusFilter == filter) return;
     m_statusFilter = filter;
     rebuildFilterPills();
-    rebuildList();
+    applyFilterAndResetPage();
+}
+
+void AchievementsPlusPopup::onPrevPage(CCObject* sender) {
+    if (m_currentPage <= 0) return;
+    m_currentPage--;
+    renderCurrentPage();
+}
+
+void AchievementsPlusPopup::onNextPage(CCObject* sender) {
+    if (m_currentPage + 1 >= m_totalPages) return;
+    m_currentPage++;
+    renderCurrentPage();
 }
 
 void AchievementsPlusPopup::onOpenVanilla(CCObject* sender) {

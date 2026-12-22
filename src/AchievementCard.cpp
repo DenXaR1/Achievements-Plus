@@ -5,6 +5,25 @@
 using namespace geode::prelude;
 
 namespace {
+    // Helper: create a crisp rounded CCScale9Sprite that can be arbitrarily small
+    // (square02b_001.png has a minimum 9-slice size of ~60pt at scale 1.0)
+    CCScale9Sprite* makeRoundedBox(float w, float h, ccColor3B color, GLubyte opacity = 235, float scale = 0.35f) {
+        auto spr = CCScale9Sprite::create("square02b_001.png");
+        spr->setContentSize({w / scale, h / scale});
+        spr->setScale(scale);
+        spr->setColor(color);
+        spr->setOpacity(opacity);
+        return spr;
+    }
+
+    // Helper: create a pixel-exact flat rectangle using CCLayerColor
+    CCLayerColor* makeRect(float w, float h, ccColor3B color, GLubyte opacity = 255) {
+        auto rect = CCLayerColor::create({color.r, color.g, color.b, opacity}, w, h);
+        rect->ignoreAnchorPointForPosition(false);
+        rect->setAnchorPoint({0.f, 0.5f});
+        return rect;
+    }
+
     CCNode* buildRewardNode(const AchievementEntry& entry, bool usePlayerColors) {
         auto gm = GameManager::sharedState();
 
@@ -16,7 +35,7 @@ namespace {
                     coin->setColor({150, 150, 150});
                     auto lock = CCSprite::createWithSpriteFrameName("GJ_lock_001.png");
                     if (lock) {
-                        lock->setScale(0.65f);
+                        lock->setScale(0.62f);
                         lock->setPosition(coin->getContentSize() / 2);
                         coin->addChild(lock);
                     }
@@ -51,7 +70,7 @@ namespace {
             if (icon) {
                 auto lock = CCSprite::createWithSpriteFrameName("GJ_lock_001.png");
                 if (lock) {
-                    lock->setScale(0.65f);
+                    lock->setScale(0.62f);
                     lock->setPosition(icon->getContentSize() / 2);
                     lock->setZOrder(5);
                     icon->addChild(lock);
@@ -96,37 +115,40 @@ bool AchievementCard::init(
     this->setContentSize({width, height});
     this->setAnchorPoint({0.f, 0.f});
 
-    // Card background
-    auto bg = CCScale9Sprite::create("square02b_001.png");
-    bg->setContentSize({width, height});
+    // Rounded card background (scaled down so 9-slice never overflows)
+    auto bg = makeRoundedBox(
+        width,
+        height,
+        m_entry.isEarned ? ccc3(34, 78, 54) : ccc3(30, 40, 64),
+        m_entry.isEarned ? 240 : 230,
+        0.35f
+    );
     bg->setPosition({width / 2.f, height / 2.f});
-    if (m_entry.isEarned) {
-        bg->setColor({36, 78, 56});
-        bg->setOpacity(235);
-    } else {
-        bg->setColor({32, 42, 66});
-        bg->setOpacity(225);
-    }
     this->addChild(bg);
 
-    // Subtle left status strip
-    auto strip = CCScale9Sprite::create("square02b_001.png");
-    strip->setContentSize({3.5f, height - 10.f});
-    strip->setPosition({4.5f, height / 2.f});
-    strip->setColor(m_entry.isEarned ? ccc3(110, 235, 130) : ccc3(95, 130, 190));
-    strip->setOpacity(230);
+    // Pixel-exact left status accent strip
+    auto strip = makeRect(
+        3.f,
+        height - 10.f,
+        m_entry.isEarned ? ccc3(110, 235, 130) : ccc3(95, 145, 225),
+        245
+    );
+    strip->setPosition({3.f, height / 2.f});
     this->addChild(strip);
 
     // Icon well
-    float iconWellSize = compact ? 30.f : 38.f;
-    float iconX = compact ? 24.f : 30.f;
-    float iconY = compact ? (height - 22.f) : (height / 2.f);
+    float iconWellSize = compact ? 26.f : 31.f;
+    float iconX = compact ? 22.f : 26.f;
+    float iconY = compact ? (height - 19.f) : (height / 2.f);
 
-    auto iconWell = CCScale9Sprite::create("square02b_001.png");
-    iconWell->setContentSize({iconWellSize, iconWellSize});
+    auto iconWell = makeRoundedBox(
+        iconWellSize,
+        iconWellSize,
+        m_entry.isEarned ? ccc3(22, 50, 36) : ccc3(20, 26, 42),
+        235,
+        0.25f
+    );
     iconWell->setPosition({iconX, iconY});
-    iconWell->setColor(m_entry.isEarned ? ccc3(24, 52, 38) : ccc3(22, 28, 44));
-    iconWell->setOpacity(220);
     this->addChild(iconWell);
 
     // Clickable reward icon
@@ -137,9 +159,8 @@ bool AchievementCard::init(
 
     auto iconNode = buildRewardNode(m_entry, usePlayerColors);
     if (iconNode) {
-        float targetScale = compact ? 0.56f : 0.68f;
+        float targetScale = compact ? 0.50f : 0.60f;
         if (m_entry.isCoinOnly) {
-            targetScale = compact ? 0.55f : 0.68f;
             iconNode->setScale(targetScale);
             iconNode->setPosition({iconX, iconY});
             this->addChild(iconNode, 2);
@@ -160,8 +181,8 @@ bool AchievementCard::init(
     if (m_entry.isEarned) {
         auto check = CCSprite::createWithSpriteFrameName("GJ_completesIcon_001.png");
         if (check) {
-            check->setScale(compact ? 0.52f : 0.62f);
-            check->setPosition({width - 11.f, height - 11.f});
+            check->setScale(compact ? 0.45f : 0.52f);
+            check->setPosition({width - 9.f, height - 9.f});
             this->addChild(check, 3);
         }
     }
@@ -171,119 +192,120 @@ bool AchievementCard::init(
 
     if (compact) {
         // Title beside icon
-        float titleMaxW = width - 58.f;
+        float titleMaxW = width - (m_entry.isEarned ? 56.f : 44.f);
         auto titleLbl = CCLabelBMFont::create(m_entry.title.c_str(), m_entry.isEarned ? "goldFont.fnt" : "bigFont.fnt");
         titleLbl->setAnchorPoint({0.f, 0.5f});
-        titleLbl->limitLabelWidth(titleMaxW, m_entry.isEarned ? 0.36f : 0.28f, 0.16f);
-        titleLbl->setPosition({44.f, height - 21.f});
+        titleLbl->limitLabelWidth(titleMaxW, m_entry.isEarned ? 0.34f : 0.25f, 0.14f);
+        titleLbl->setPosition({39.f, height - 18.f});
         this->addChild(titleLbl);
 
         // Description below icon
-        auto descArea = SimpleTextArea::create(descStr, "chatFont.fnt", 0.42f, width - 18.f);
-        descArea->setAlignment(kCCTextAlignmentLeft);
-        descArea->setWrappingMode(WrappingMode::SPACE_WRAP);
-        descArea->setAnchorPoint({0.f, 1.f});
-        descArea->setColor(m_entry.isEarned ? ccc3(215, 248, 220) : ccc3(205, 215, 232));
-        descArea->setPosition({10.f, height - 38.f});
-        this->addChild(descArea);
+        auto descLbl = CCLabelBMFont::create(descStr.c_str(), "chatFont.fnt");
+        descLbl->setAnchorPoint({0.f, 0.5f});
+        descLbl->setColor(m_entry.isEarned ? ccc3(215, 248, 220) : ccc3(205, 215, 232));
+        descLbl->limitLabelWidth(width - 16.f, 0.38f, 0.22f);
+        descLbl->setPosition({9.f, hasProgress ? 17.f : 15.f});
+        this->addChild(descLbl);
 
         if (hasProgress) {
-            float barW = width - 20.f;
-            float barH = 4.5f;
-            float ratio = std::clamp(static_cast<float>(m_entry.currentValue) / static_cast<float>(m_entry.targetValue), 0.f, 1.f);
+            int clampedCur = std::min(m_entry.currentValue, m_entry.targetValue);
+            float ratio = std::clamp(static_cast<float>(clampedCur) / static_cast<float>(m_entry.targetValue), 0.f, 1.f);
 
-            auto barBg = CCScale9Sprite::create("square02b_001.png");
-            barBg->setContentSize({barW, barH});
-            barBg->setAnchorPoint({0.f, 0.5f});
-            barBg->setPosition({10.f, 9.f});
-            barBg->setColor({18, 24, 38});
+            std::string statStr = achdata::formatWithCommas(m_entry.currentValue) + "/" + achdata::formatWithCommas(m_entry.targetValue);
+            auto statLbl = CCLabelBMFont::create(statStr.c_str(), "chatFont.fnt");
+            statLbl->setScale(0.30f);
+            statLbl->setAnchorPoint({1.f, 0.5f});
+            statLbl->setColor(m_entry.isEarned ? ccc3(145, 245, 165) : ccc3(180, 210, 255));
+            statLbl->setPosition({width - 8.f, 7.f});
+            this->addChild(statLbl);
+
+            float barW = std::max(30.f, width - 16.f - statLbl->getScaledContentWidth() - 6.f);
+            float barH = 3.5f;
+
+            auto barBg = makeRect(barW, barH, {16, 22, 34}, 255);
+            barBg->setPosition({9.f, 7.f});
             this->addChild(barBg);
 
             if (ratio > 0.f) {
-                auto barFill = CCScale9Sprite::create("square02b_001.png");
-                barFill->setContentSize({std::max(3.f, barW * ratio), barH});
-                barFill->setAnchorPoint({0.f, 0.5f});
-                barFill->setPosition({10.f, 9.f});
-                barFill->setColor(m_entry.isEarned ? ccc3(110, 235, 130) : ccc3(95, 185, 255));
+                ccColor3B fillCol = m_entry.isEarned ? ccc3(110, 235, 130) : ccc3(95, 190, 255);
+                if (!m_entry.isEarned && usePlayerColors) {
+                    if (auto gm = GameManager::sharedState()) {
+                        fillCol = gm->colorForIdx(gm->getPlayerColor());
+                    }
+                }
+                auto barFill = makeRect(std::max(2.f, barW * ratio), barH, fillCol, 255);
+                barFill->setPosition({9.f, 7.f});
                 this->addChild(barFill);
             }
         }
     } else {
-        // Wide single-column layout
-        float textLeft = 56.f;
-        float rightPad = m_entry.isEarned ? 24.f : 12.f;
+        // Wide single-column row (310 x 41)
+        float textLeft = 48.f;
+        float rightPad = m_entry.isEarned ? 22.f : 10.f;
         float maxTextW = width - textLeft - rightPad;
+
+        // Category pill (only when viewing "All")
+        float pillSpace = 0.f;
+        if (showCategoryTag) {
+            const auto& meta = achdata::getCategoryMeta(m_entry.category);
+            auto tagLbl = CCLabelBMFont::create(meta.shortName.c_str(), "chatFont.fnt");
+            tagLbl->setScale(0.32f);
+            tagLbl->setColor({175, 205, 245});
+            float tagW = tagLbl->getScaledContentWidth() + 8.f;
+            float tagH = 10.5f;
+            float tagRight = m_entry.isEarned ? (width - 20.f) : (width - 7.f);
+            auto tagBg = makeRect(tagW, tagH, {18, 26, 44}, 220);
+            tagBg->setPosition({tagRight - tagW, height - 11.5f});
+            this->addChild(tagBg);
+            tagLbl->setPosition({tagRight - tagW / 2.f, height - 11.5f});
+            this->addChild(tagLbl, 2);
+            pillSpace = tagW + 6.f;
+        }
 
         // Title
         auto titleLbl = CCLabelBMFont::create(m_entry.title.c_str(), m_entry.isEarned ? "goldFont.fnt" : "bigFont.fnt");
         titleLbl->setAnchorPoint({0.f, 0.5f});
-        titleLbl->limitLabelWidth(maxTextW - (showCategoryTag ? 62.f : 0.f), m_entry.isEarned ? 0.42f : 0.33f, 0.2f);
-        titleLbl->setPosition({textLeft, height - 13.f});
+        titleLbl->limitLabelWidth(maxTextW - pillSpace, m_entry.isEarned ? 0.38f : 0.29f, 0.16f);
+        titleLbl->setPosition({textLeft, height - 11.5f});
         this->addChild(titleLbl);
 
-        // Optional category pill in top-right (when viewing "All")
-        if (showCategoryTag) {
-            const auto& meta = achdata::getCategoryMeta(m_entry.category);
-            auto tagBg = CCScale9Sprite::create("square02b_001.png");
-            tagBg->setColor({20, 28, 46});
-            tagBg->setOpacity(200);
-            auto tagLbl = CCLabelBMFont::create(meta.shortName.c_str(), "chatFont.fnt");
-            tagLbl->setScale(0.38f);
-            tagLbl->setColor({165, 195, 240});
-            float tagW = tagLbl->getScaledContentWidth() + 10.f;
-            float tagH = 11.f;
-            tagBg->setContentSize({tagW, tagH});
-            float tagRight = m_entry.isEarned ? (width - 22.f) : (width - 8.f);
-            tagBg->setPosition({tagRight - tagW / 2.f, height - 13.f});
-            tagLbl->setPosition({tagRight - tagW / 2.f, height - 13.f});
-            this->addChild(tagBg);
-            this->addChild(tagLbl, 2);
-        }
+        // Description (single clean line, auto-scaled to fit width)
+        auto descLbl = CCLabelBMFont::create(descStr.c_str(), "chatFont.fnt");
+        descLbl->setAnchorPoint({0.f, 0.5f});
+        descLbl->setColor(m_entry.isEarned ? ccc3(215, 248, 220) : ccc3(205, 215, 232));
+        descLbl->limitLabelWidth(maxTextW, 0.42f, 0.22f);
+        descLbl->setPosition({textLeft, hasProgress ? (height - 23.5f) : (height / 2.f - 5.5f)});
+        this->addChild(descLbl);
 
-        // Description
-        auto descArea = SimpleTextArea::create(descStr, "chatFont.fnt", 0.46f, maxTextW);
-        descArea->setAlignment(kCCTextAlignmentLeft);
-        descArea->setWrappingMode(WrappingMode::SPACE_WRAP);
-        descArea->setAnchorPoint({0.f, 1.f});
-        descArea->setColor(m_entry.isEarned ? ccc3(215, 248, 220) : ccc3(205, 215, 232));
-        descArea->setPosition({textLeft, height - 22.f});
-        this->addChild(descArea);
-
-        // Stat progress bar + counter
+        // Pixel-exact stat progress bar + counter
         if (hasProgress) {
             int clampedCur = std::min(m_entry.currentValue, m_entry.targetValue);
             float ratio = std::clamp(static_cast<float>(clampedCur) / static_cast<float>(m_entry.targetValue), 0.f, 1.f);
 
             std::string statStr = achdata::formatWithCommas(m_entry.currentValue) + " / " + achdata::formatWithCommas(m_entry.targetValue);
             auto statLbl = CCLabelBMFont::create(statStr.c_str(), "chatFont.fnt");
-            statLbl->setScale(0.38f);
+            statLbl->setScale(0.34f);
             statLbl->setAnchorPoint({1.f, 0.5f});
-            statLbl->setColor(m_entry.isEarned ? ccc3(145, 245, 165) : ccc3(180, 210, 255));
-            statLbl->setPosition({width - 10.f, 9.f});
+            statLbl->setColor(m_entry.isEarned ? ccc3(145, 245, 165) : ccc3(185, 215, 255));
+            statLbl->setPosition({width - 8.f, 7.5f});
             this->addChild(statLbl);
 
-            float barW = std::max(60.f, width - textLeft - statLbl->getScaledContentWidth() - 18.f);
-            float barH = 5.f;
+            float barW = std::max(50.f, width - textLeft - statLbl->getScaledContentWidth() - 16.f);
+            float barH = 4.f;
 
-            auto barBg = CCScale9Sprite::create("square02b_001.png");
-            barBg->setContentSize({barW, barH});
-            barBg->setAnchorPoint({0.f, 0.5f});
-            barBg->setPosition({textLeft, 9.f});
-            barBg->setColor({18, 24, 38});
+            auto barBg = makeRect(barW, barH, {16, 22, 34}, 255);
+            barBg->setPosition({textLeft, 7.5f});
             this->addChild(barBg);
 
             if (ratio > 0.f) {
-                ccColor3B fillCol = m_entry.isEarned ? ccc3(110, 235, 130) : ccc3(95, 185, 255);
+                ccColor3B fillCol = m_entry.isEarned ? ccc3(110, 235, 130) : ccc3(95, 190, 255);
                 if (!m_entry.isEarned && usePlayerColors) {
                     if (auto gm = GameManager::sharedState()) {
                         fillCol = gm->colorForIdx(gm->getPlayerColor());
                     }
                 }
-                auto barFill = CCScale9Sprite::create("square02b_001.png");
-                barFill->setContentSize({std::max(4.f, barW * ratio), barH});
-                barFill->setAnchorPoint({0.f, 0.5f});
-                barFill->setPosition({textLeft, 9.f});
-                barFill->setColor(fillCol);
+                auto barFill = makeRect(std::max(3.f, barW * ratio), barH, fillCol, 255);
+                barFill->setPosition({textLeft, 7.5f});
                 this->addChild(barFill);
             }
         }
