@@ -2,7 +2,6 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/ui/NineSlice.hpp>
-#include <Geode/ui/Scrollbar.hpp>
 #include <algorithm>
 
 namespace uihelp {
@@ -162,20 +161,6 @@ namespace uihelp {
         stencil->setScaleMultiplier(std::max(0.05f, safeScale));
         stencil->setContentSize({w, h});
         return stencil;
-    }
-
-    // Vanilla GD rounded slider-style scrollbar (slidergroove.png + round gold sliderthumb.png).
-    inline geode::Scrollbar* makeVanillaScrollbar(
-        CCScrollLayerExt* target,
-        cocos2d::CCPoint pos,
-        float thumbScale = 0.48f
-    ) {
-        auto sb = geode::Scrollbar::create(target, geode::Scrollbar::Style::GDSlider);
-        if (auto thumb = sb->getThumb()) {
-            thumb->setScale(thumbScale);
-        }
-        sb->setPosition(pos);
-        return sb;
     }
 
     // CCMenu subclass that rejects touches starting outside a scroll viewport node.

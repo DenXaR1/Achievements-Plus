@@ -2,7 +2,6 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
-#include <Geode/ui/Scrollbar.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <unordered_map>
 #include "AchievementData.hpp"
@@ -44,13 +43,16 @@ protected:
     float m_curGapX = 4.f;
     float m_curGapY = 3.5f;
     float m_curContentH = 0.f;
+    float m_curCardScale = 1.f;
+
+    // Popup size depends on the screen, so the panels are computed in init
+    float m_popupW = 0.f;
+    float m_popupH = 0.f;
 
     geode::ScrollLayer* m_sidebarScroll = nullptr;
-    geode::Scrollbar* m_sidebarScrollbar = nullptr;
     cocos2d::CCMenu* m_sidebarMenu = nullptr;
     cocos2d::CCMenu* m_filterMenu = nullptr;
     geode::ScrollLayer* m_cardsScroll = nullptr;
-    geode::Scrollbar* m_cardsScrollbar = nullptr;
     geode::TextInput* m_searchInput = nullptr;
     cocos2d::CCLabelBMFont* m_sectionInfoLabel = nullptr;
     cocos2d::CCLabelBMFont* m_resultCountLabel = nullptr;

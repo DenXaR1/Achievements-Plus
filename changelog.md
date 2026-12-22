@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.0
+- Bigger interface that fills the screen, with larger cards, category buttons and text.
+- Removed the slider bars; lists still scroll by swipe or mouse wheel.
+- Fixed overlapping filter tabs and moved the close button inside the frame.
+- Reworked categories: Insanes are separate from Demons, plus clearer groups for packs, currencies, creator and community achievements.
+- Author is now DenXaR; mod ID changed to `denxar.achievements_plus`.
+
 ## v1.2.0
 - Upgraded the UI to a more rounded, authentic vanilla Geometry Dash look matching native Options, Editor, and Pause Menu styles.
 - Replaced flat rectangular progress bars, accent strips, and category tags with smooth rounded capsules built from `GJ_progressBar_001.png` with dark outlines, including the header progress bar with text centered inside.

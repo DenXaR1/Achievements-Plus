@@ -9,14 +9,19 @@ enum class AchievementCategory {
     MainLevels,
     Tower,
     Spinoffs,
-    DemonsInsanes,
+    Demons,
+    Insanes,
     OnlineLevels,
-    Collectibles,
-    Gameplay,
+    PacksLists,
+    StarsMoons,
+    CoinsDiamonds,
     Shards,
     Paths,
-    SocialCreator,
-    SecretsVaults
+    Stats,
+    Creator,
+    Community,
+    SecretsVaults,
+    Extras
 };
 
 struct CategoryMeta {

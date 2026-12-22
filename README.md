@@ -1,11 +1,13 @@
 # Achievements Plus (Geode 6.1.0 / GD 2.2091)
 
+Автор: **DenXaR**
+
 Полностью обновлённое меню достижений для Geometry Dash **2.2091** на базе **Geode 6.1.0**.
 
 ## Что внутри
 
 - **Двухпанельный дашборд** вместо одного длинного списка:
-  - Слева — прокручиваемая панель из **12 категорий** (`All`, `Main Levels`, `The Tower`, `Spinoffs`, `Demons & Insanes`, `Online Levels`, `Collectibles`, `Gameplay Stats`, `Shards of Power`, `Paths of Power`, `Social & Creator`, `Secrets & Vaults`) с иконками, счётчиком `получено / всего` и мини-прогрессбаром.
+  - Слева — прокручиваемая панель из **18 категорий** (`All`, `Main Levels`, `The Tower`, `Spinoffs`, `Demons`, `Insanes`, `Online`, `Packs`, `Stars`, `Coins`, `Shards`, `Paths`, `Stats`, `Creator`, `Community`, `Secrets`, `Extras`) с иконками, счётчиком `получено / всего` и мини-прогрессбаром.
   - Справа — карточки достижений в `ScrollLayer` (обычный список или компактная сетка в 2 колонки).
 - **Настоящие иконки наград** через `GJItemIcon` (куб, корабль, шар, НЛО, волна, робот, паук, свинг, джетпак, цвета, след, эффект смерти или секретная монета для `rewardID = -1`). При нажатии на иконку открывается стандартное окно `ItemInfoPopup`.
 - **Живой поиск** по названию, описанию и ключу (`TextInput`).
@@ -27,7 +29,7 @@ cd achievements-plus
 geode build
 ```
 
-Готовый файл `custom.achievements_plus.geode` появится в папке `build/`. Скопируйте его в `geode/mods/` и перезапустите игру.
+Готовый файл `denxar.achievements_plus.geode` появится в папке `build/`. Скопируйте его в `geode/mods/` и перезапустите игру.
 
 ### Вариант 2: Автоматически через GitHub Actions
 В проекте уже есть готовый `.github/workflows/multi-platform.yml`:

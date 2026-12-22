@@ -86,14 +86,19 @@ const std::vector<CategoryMeta>& getCategories() {
         {AchievementCategory::MainLevels, "Main Levels", "Main Levels", "GJ_playBtn2_001.png"},
         {AchievementCategory::Tower, "The Tower", "The Tower", "GJ_lock_open_001.png"},
         {AchievementCategory::Spinoffs, "Spinoffs", "Spinoffs", "GJ_playBtn_001.png", true, {120, 220, 255}},
-        {AchievementCategory::DemonsInsanes, "Demons & Insanes", "Demons", "diffIcon_06_btn_001.png"},
-        {AchievementCategory::OnlineLevels, "Online Levels", "Online", "GJ_searchBtn_001.png"},
-        {AchievementCategory::Collectibles, "Collectibles", "Collectibles", "GJ_bigStar_noShadow_001.png"},
-        {AchievementCategory::Gameplay, "Gameplay Stats", "Gameplay", "GJ_infoIcon_001.png"},
+        {AchievementCategory::Demons, "Demon Levels", "Demons", "diffIcon_06_btn_001.png"},
+        {AchievementCategory::Insanes, "Insane Levels", "Insanes", "diffIcon_05_btn_001.png"},
+        {AchievementCategory::OnlineLevels, "Online & Daily Levels", "Online", "GJ_searchBtn_001.png"},
+        {AchievementCategory::PacksLists, "Map Packs, Gauntlets & Lists", "Packs", "GJ_mapPackBtn_001.png"},
+        {AchievementCategory::StarsMoons, "Stars & Moons", "Stars", "GJ_bigStar_noShadow_001.png"},
+        {AchievementCategory::CoinsDiamonds, "Coins & Diamonds", "Coins", "GJ_bigDiamond_noShadow_001.png"},
         {AchievementCategory::Shards, "Shards of Power", "Shards", "GJ_bigDiamond_noShadow_001.png", true, {255, 160, 80}},
         {AchievementCategory::Paths, "Paths of Power", "Paths", "GJ_bigMoon_noShadow_001.png", true, {190, 140, 255}},
-        {AchievementCategory::SocialCreator, "Social & Creator", "Social", "GJ_hammerIcon_001.png"},
+        {AchievementCategory::Stats, "Jumps, Attempts & Kills", "Stats", "GJ_infoIcon_001.png"},
+        {AchievementCategory::Creator, "Creator", "Creator", "GJ_hammerIcon_001.png"},
+        {AchievementCategory::Community, "Likes, Ratings & Friends", "Community", "GJ_likesIcon_001.png"},
         {AchievementCategory::SecretsVaults, "Secrets & Vaults", "Secrets", "GJ_lock_001.png"},
+        {AchievementCategory::Extras, "RobTop Extras", "Extras", "gj_ytIcon_001.png"},
     };
     return kCategories;
 }
@@ -109,41 +114,33 @@ const CategoryMeta& getCategoryMeta(AchievementCategory cat) {
 AchievementCategory classifyAchievement(const std::string& key, const std::string& id) {
     std::string k = key.empty() ? deriveKeyFromID(id) : key;
 
-    if (startsWith(k, "subzero") || startsWith(k, "world") || startsWith(k, "mdlevel") || startsWith(k, "mdcoin") || k == "mdrate") {
-        return AchievementCategory::Spinoffs;
-    }
-    if (startsWith(k, "tower")) {
-        return AchievementCategory::Tower;
-    }
-    if (startsWith(k, "level") || startsWith(k, "demoncoin") || k == "special01") {
-        return AchievementCategory::MainLevels;
-    }
-    if (startsWith(k, "demon") || startsWith(k, "insane")) {
-        return AchievementCategory::DemonsInsanes;
-    }
-    if (startsWith(k, "custom") || startsWith(k, "daily") || startsWith(k, "mappacks") || startsWith(k, "gauntlets") || startsWith(k, "lists")) {
-        return AchievementCategory::OnlineLevels;
-    }
-    if (startsWith(k, "stars") || startsWith(k, "moons") || startsWith(k, "coins") || startsWith(k, "usercoins") || startsWith(k, "diamonds")) {
-        return AchievementCategory::Collectibles;
-    }
-    if (startsWith(k, "jump") || startsWith(k, "attempt") ||
-        k == "secret01" || k == "secret02" || k == "secret02b" ||
-        k == "secret03" || k == "secret03b" || k == "secret18") {
-        return AchievementCategory::Gameplay;
-    }
-    if (startsWith(k, "shard")) {
-        return AchievementCategory::Shards;
-    }
-    if (startsWith(k, "path")) {
-        return AchievementCategory::Paths;
-    }
-    if (startsWith(k, "like") || startsWith(k, "rateDiff") || startsWith(k, "followCreator") ||
-        startsWith(k, "friends") || startsWith(k, "creator") || k == "submit" ||
-        startsWith(k, "hyped") || startsWith(k, "follower")) {
-        return AchievementCategory::SocialCreator;
-    }
-    return AchievementCategory::SecretsVaults;
+    auto any = [&k](std::initializer_list<const char*> prefixes) {
+        for (auto p : prefixes) {
+            if (startsWith(k, p)) return true;
+        }
+        return false;
+    };
+    using C = AchievementCategory;
+
+    if (k == "secret01" || k == "secret02" || k == "secret02b" ||
+        k == "secret03" || k == "secret03b" || k == "secret18") return C::Stats;
+    // "rateDiff" must be checked before the plain "rate" key below
+    if (any({"like", "rateDiff", "followCreator", "friends"})) return C::Community;
+    if (k == "rate" || k == "mdrate" || any({"moreGames", "facebook", "youtube", "twitter"})) return C::Extras;
+    if (any({"subzero", "world", "mdlevel", "mdcoin"})) return C::Spinoffs;
+    if (any({"tower"})) return C::Tower;
+    if (any({"level", "demoncoin", "special", "steam"})) return C::MainLevels;
+    if (any({"demon"})) return C::Demons;
+    if (any({"insane"})) return C::Insanes;
+    if (any({"custom", "daily"})) return C::OnlineLevels;
+    if (any({"mappacks", "gauntlets", "lists"})) return C::PacksLists;
+    if (any({"stars", "moons"})) return C::StarsMoons;
+    if (any({"coins", "usercoins", "diamonds"})) return C::CoinsDiamonds;
+    if (any({"shard"})) return C::Shards;
+    if (any({"path"})) return C::Paths;
+    if (any({"jump", "attempt"})) return C::Stats;
+    if (any({"creator", "submit", "hyped", "follower"})) return C::Creator;
+    return C::SecretsVaults;
 }
 
 UnlockType parseUnlockType(const std::string& typeStr) {
@@ -292,7 +289,7 @@ std::vector<AchievementEntry> loadAllAchievements(bool revealSecretHints) {
                 e.unlockType = e.isCoinOnly ? UnlockType::GJItem : parseUnlockType(e.rewardTypeStr);
 
                 auto hintIt = kSecretHints.find(e.id);
-                if (hintIt != kSecretHints.end() && (e.category == AchievementCategory::Gameplay || revealSecretHints)) {
+                if (hintIt != kSecretHints.end() && (e.category == AchievementCategory::Stats || revealSecretHints)) {
                     e.description = hintIt->second.first;
                     e.achievedDescription = hintIt->second.second;
                 }
