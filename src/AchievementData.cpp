@@ -1,0 +1,401 @@
+#include "AchievementData.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <map>
+#include <regex>
+#include <unordered_set>
+
+using namespace geode::prelude;
+
+namespace {
+    const std::map<std::string, std::pair<std::string, std::string>> kSecretHints = {
+        {"geometry.ach.secret04", {"Find the hidden coin on the Coming Soon screen", "Found the hidden coin on the Coming Soon screen"}},
+        {"geometry.ach.secret11", {"Destroy this cube on the main menu", "Destroyed this cube on the main menu"}},
+        {"geometry.ach.secret12", {"Destroy this cube on the main menu", "Destroyed this cube on the main menu"}},
+        {"geometry.ach.secret05", {"Enter 'lenny' into the Vault", "Found the secret ('lenny') in the Vault"}},
+        {"geometry.ach.secret06", {"Enter 'sparky' into the Vault", "Stole the Vault Keeper's coin ('sparky')"}},
+        {"geometry.ach.secret07", {"Enter 'spooky' into the Vault", "Stole the Vault Keeper's icon ('spooky')"}},
+        {"geometry.ach.secret08", {"Enter 'blockbite' into the Vault", "Found the secret ('blockbite') in the Vault"}},
+        {"geometry.ach.secret09", {"Enter 'robotop' into the Vault", "Found the secret ('robotop') in the Vault"}},
+        {"geometry.ach.secret10", {"Enter 'ahead' into the Vault", "Found the secret ('ahead') in the Vault"}},
+        {"geometry.ach.secret13", {"Enter 'mule' into the Vault", "Found the secret ('mule') in the Vault"}},
+        {"geometry.ach.secret14", {"Enter 'neverending' into the Vault", "Found the secret ('neverending') in the Vault"}},
+        {"geometry.ach.secret15", {"Enter 'gandalfpotter' into the Vault", "Found the secret ('gandalfpotter') in the Vault"}},
+        {"geometry.ach.secret16", {"Enter 8, 16, 30, 32, 46, 84 into the Vault", "Entered 8, 16, 30, 32, 46, 84 in the Vault"}},
+        {"geometry.ach.secret17", {"Enter your username into the Vault", "Entered your username in the Vault"}},
+        {"geometry.ach.secret19", {"Enter 'finalboss' into the Vault", "Found the secret ('finalboss') in the Vault"}},
+        {"geometry.ach.v2.secret01", {"Enter 'brainpower' in Vault of Secrets", "Found 'brainpower' in Vault of Secrets"}},
+        {"geometry.ach.v2.secret02", {"Solve 'cod3breaker' in Vault of Secrets", "Solved 'cod3breaker' in Vault of Secrets"}},
+        {"geometry.ach.v2.secret03", {"Solve 'glubfub' in Vault of Secrets", "Solved 'glubfub' in Vault of Secrets"}},
+        {"geometry.ach.v2.secret04", {"Enter 'octocube' in Vault of Secrets", "Found 'octocube' in Vault of Secrets"}},
+        {"geometry.ach.v2.secret05", {"Enter your star count in Vault of Secrets", "Entered star count in Vault of Secrets"}},
+        {"geometry.ach.v2.secret06", {"Enter 'seven' in Vault of Secrets", "Found 'seven' in Vault of Secrets"}},
+        {"geometry.ach.v2.secret07", {"Enter 'gimmiethecolor' in Vault of Secrets", "Found 'gimmiethecolor' in Vault of Secrets"}},
+        {"geometry.ach.v2.secret08", {"Enter 'thechickenisonfire' in Vault of Secrets", "Found 'thechickenisonfire' in Vault of Secrets"}},
+        {"geometry.ach.v2.secret09", {"Enter 'd4shg30me7ry' in Vault of Secrets", "Found 'd4shg30me7ry' in Vault of Secrets"}},
+        {"geometry.ach.v2.secret10", {"Enter 'thechickenisready' in Vault of Secrets", "Found 'thechickenisready' in Vault of Secrets"}},
+        {"geometry.ach.v3.secret01", {"Enter 'darkness' in Chamber of Time", "Found 'darkness' in Chamber of Time"}},
+        {"geometry.ach.v3.secret02", {"Enter 'silence' in Chamber of Time", "Found 'silence' in Chamber of Time"}},
+        {"geometry.ach.v3.secret03", {"Enter 'river' in Chamber of Time", "Found 'river' in Chamber of Time"}},
+        {"geometry.ach.v3.secret04", {"Enter 'hunger' in Chamber of Time", "Found 'hunger' in Chamber of Time"}},
+        {"geometry.ach.v3.secret05", {"Enter 'volcano' in Chamber of Time", "Found 'volcano' in Chamber of Time"}},
+        {"geometry.ach.v3.secret06", {"Enter 'backontrack' in Chamber of Time", "Found 'backontrack' in Chamber of Time"}},
+        {"geometry.ach.v3.secret07", {"Enter 'givemehelper' in Chamber of Time", "Found 'givemehelper' in Chamber of Time"}},
+        {"geometry.ach.secret01", {"Destroy 1 player on the main menu", "Destroyed 1 player on the main menu"}},
+        {"geometry.ach.secret02", {"Destroy 50 players on the main menu", "Destroyed 50 players on the main menu"}},
+        {"geometry.ach.secret02b", {"Destroy 100 players on the main menu", "Destroyed 100 players on the main menu"}},
+        {"geometry.ach.secret03", {"Destroy 200 players on the main menu", "Destroyed 200 players on the main menu"}},
+        {"geometry.ach.secret03b", {"Destroy 500 players on the main menu", "Destroyed 500 players on the main menu"}},
+        {"geometry.ach.secret18", {"Destroy 750 players on the main menu", "Destroyed 750 players on the main menu"}},
+    };
+
+    bool startsWith(const std::string& str, const std::string& prefix) {
+        return str.size() >= prefix.size() && str.compare(0, prefix.size(), prefix) == 0;
+    }
+
+    int getBonusShardMin(GameStatsManager* gsm, bool tier2) {
+        if (!gsm) return 0;
+        if (!tier2) {
+            int s = gsm->getStat("16");
+            for (const char* k : {"17", "18", "19", "20"}) {
+                s = std::min(s, gsm->getStat(k));
+            }
+            return s;
+        } else {
+            int s = gsm->getStat("23");
+            for (const char* k : {"24", "25", "26", "27"}) {
+                s = std::min(s, gsm->getStat(k));
+            }
+            return s;
+        }
+    }
+
+    std::string deriveKeyFromID(const std::string& id) {
+        static const std::string prefix = "geometry.ach.";
+        if (startsWith(id, prefix)) return id.substr(prefix.size());
+        return id;
+    }
+}
+
+namespace achdata {
+
+const std::vector<CategoryMeta>& getCategories() {
+    static const std::vector<CategoryMeta> kCategories = {
+        {AchievementCategory::All, "All Achievements", "All", "GJ_achBtn_001.png"},
+        {AchievementCategory::MainLevels, "Main Levels", "Main Levels", "GJ_playBtn2_001.png"},
+        {AchievementCategory::Tower, "The Tower", "The Tower", "GJ_lock_open_001.png"},
+        {AchievementCategory::Spinoffs, "Spinoffs", "Spinoffs", "GJ_playBtn_001.png", true, {120, 220, 255}},
+        {AchievementCategory::DemonsInsanes, "Demons & Insanes", "Demons", "diffIcon_06_btn_001.png"},
+        {AchievementCategory::OnlineLevels, "Online Levels", "Online", "GJ_searchBtn_001.png"},
+        {AchievementCategory::Collectibles, "Collectibles", "Collectibles", "GJ_bigStar_noShadow_001.png"},
+        {AchievementCategory::Gameplay, "Gameplay Stats", "Gameplay", "GJ_infoIcon_001.png"},
+        {AchievementCategory::Shards, "Shards of Power", "Shards", "GJ_bigDiamond_noShadow_001.png", true, {255, 160, 80}},
+        {AchievementCategory::Paths, "Paths of Power", "Paths", "GJ_bigMoon_noShadow_001.png", true, {190, 140, 255}},
+        {AchievementCategory::SocialCreator, "Social & Creator", "Social", "GJ_hammerIcon_001.png"},
+        {AchievementCategory::SecretsVaults, "Secrets & Vaults", "Secrets", "GJ_lock_001.png"},
+    };
+    return kCategories;
+}
+
+const CategoryMeta& getCategoryMeta(AchievementCategory cat) {
+    const auto& cats = getCategories();
+    for (const auto& c : cats) {
+        if (c.id == cat) return c;
+    }
+    return cats.front();
+}
+
+AchievementCategory classifyAchievement(const std::string& key, const std::string& id) {
+    std::string k = key.empty() ? deriveKeyFromID(id) : key;
+
+    if (startsWith(k, "subzero") || startsWith(k, "world") || startsWith(k, "mdlevel") || startsWith(k, "mdcoin") || k == "mdrate") {
+        return AchievementCategory::Spinoffs;
+    }
+    if (startsWith(k, "tower")) {
+        return AchievementCategory::Tower;
+    }
+    if (startsWith(k, "level") || startsWith(k, "demoncoin") || k == "special01") {
+        return AchievementCategory::MainLevels;
+    }
+    if (startsWith(k, "demon") || startsWith(k, "insane")) {
+        return AchievementCategory::DemonsInsanes;
+    }
+    if (startsWith(k, "custom") || startsWith(k, "daily") || startsWith(k, "mappacks") || startsWith(k, "gauntlets") || startsWith(k, "lists")) {
+        return AchievementCategory::OnlineLevels;
+    }
+    if (startsWith(k, "stars") || startsWith(k, "moons") || startsWith(k, "coins") || startsWith(k, "usercoins") || startsWith(k, "diamonds")) {
+        return AchievementCategory::Collectibles;
+    }
+    if (startsWith(k, "jump") || startsWith(k, "attempt") ||
+        k == "secret01" || k == "secret02" || k == "secret02b" ||
+        k == "secret03" || k == "secret03b" || k == "secret18") {
+        return AchievementCategory::Gameplay;
+    }
+    if (startsWith(k, "shard")) {
+        return AchievementCategory::Shards;
+    }
+    if (startsWith(k, "path")) {
+        return AchievementCategory::Paths;
+    }
+    if (startsWith(k, "like") || startsWith(k, "rateDiff") || startsWith(k, "followCreator") ||
+        startsWith(k, "friends") || startsWith(k, "creator") || k == "submit" ||
+        startsWith(k, "hyped") || startsWith(k, "follower")) {
+        return AchievementCategory::SocialCreator;
+    }
+    return AchievementCategory::SecretsVaults;
+}
+
+UnlockType parseUnlockType(const std::string& typeStr) {
+    std::string t = toLowerASCII(typeStr);
+    if (t == "icon" || t == "cube") return UnlockType::Cube;
+    if (t == "color" || t == "color1") return UnlockType::Col1;
+    if (t == "color2") return UnlockType::Col2;
+    if (t == "ship") return UnlockType::Ship;
+    if (t == "ball") return UnlockType::Ball;
+    if (t == "bird" || t == "ufo") return UnlockType::Bird;
+    if (t == "dart" || t == "wave") return UnlockType::Dart;
+    if (t == "robot") return UnlockType::Robot;
+    if (t == "spider") return UnlockType::Spider;
+    if (t == "swing") return UnlockType::Swing;
+    if (t == "jetpack") return UnlockType::Jetpack;
+    if (t == "special" || t == "streak" || t == "trail") return UnlockType::Streak;
+    if (t == "death") return UnlockType::Death;
+    return UnlockType::GJItem;
+}
+
+bool isPlayerIconUnlockType(UnlockType type) {
+    switch (type) {
+        case UnlockType::Cube:
+        case UnlockType::Ship:
+        case UnlockType::Ball:
+        case UnlockType::Bird:
+        case UnlockType::Dart:
+        case UnlockType::Robot:
+        case UnlockType::Spider:
+        case UnlockType::Swing:
+        case UnlockType::Jetpack:
+            return true;
+        default:
+            return false;
+    }
+}
+
+std::string getStatKeyForAchievement(const std::string& key, bool& outIsFollowedCreators) {
+    outIsFollowedCreators = false;
+    if (startsWith(key, "jump")) return "1";
+    if (startsWith(key, "attempt")) return "2";
+    if (startsWith(key, "custom")) return "4";
+    if (startsWith(key, "demon") && !startsWith(key, "demoncoin")) return "5";
+    if (startsWith(key, "stars")) return "6";
+    if (startsWith(key, "mappacks")) return "7";
+    if (startsWith(key, "coins")) return "8";
+    if (key == "secret01" || key == "secret02" || key == "secret02b" ||
+        key == "secret03" || key == "secret03b" || key == "secret18") return "9";
+    if (startsWith(key, "like")) return "10";
+    if (startsWith(key, "rateDiff")) return "11";
+    if (startsWith(key, "usercoins")) return "12";
+    if (startsWith(key, "diamonds")) return "13";
+    if (startsWith(key, "daily")) return "15";
+    if (startsWith(key, "shardShadow")) return "16";
+    if (startsWith(key, "shardPoison")) return "17";
+    if (startsWith(key, "shardFire")) return "18";
+    if (startsWith(key, "shardIce")) return "19";
+    if (startsWith(key, "shardLava")) return "20";
+    if (startsWith(key, "shardBonusB")) return "BONUS2";
+    if (startsWith(key, "shardBonus")) return "BONUS1";
+    if (startsWith(key, "shardEarth")) return "23";
+    if (startsWith(key, "shardBlood")) return "24";
+    if (startsWith(key, "shardMetal")) return "25";
+    if (startsWith(key, "shardLight")) return "26";
+    if (startsWith(key, "shardSoul")) return "27";
+    if (startsWith(key, "moons")) return "28";
+    if (startsWith(key, "gauntlets")) return "40";
+    if (startsWith(key, "lists")) return "41";
+    if (startsWith(key, "insane")) return "42";
+    if (startsWith(key, "followCreator")) {
+        outIsFollowedCreators = true;
+        return "FOLLOWED";
+    }
+    if (startsWith(key, "path")) {
+        // path01.00 .. path10.10 -> stat 30..39
+        if (key.size() >= 6 && std::isdigit(key[4]) && std::isdigit(key[5])) {
+            int p = std::stoi(key.substr(4, 2));
+            if (p >= 1 && p <= 10) return std::to_string(29 + p);
+        }
+    }
+    return "";
+}
+
+int extractTargetNumber(const std::string& text) {
+    static const std::regex kNumRegex(R"(\b(\d{1,3}(?:,\d{3})+|\d+)\b)");
+    std::smatch match;
+    if (std::regex_search(text, match, kNumRegex)) {
+        std::string digits;
+        for (char c : match[1].str()) {
+            if (c != ',') digits.push_back(c);
+        }
+        try {
+            return std::stoi(digits);
+        } catch (...) {
+            return 0;
+        }
+    }
+    if (text.find(" a ") != std::string::npos || text.find("an ") != std::string::npos || text.find("first") != std::string::npos) {
+        return 1;
+    }
+    return 0;
+}
+
+std::string formatWithCommas(int value) {
+    bool neg = value < 0;
+    std::string s = std::to_string(neg ? -value : value);
+    for (int i = static_cast<int>(s.length()) - 3; i > 0; i -= 3) {
+        s.insert(i, ",");
+    }
+    if (neg) s.insert(0, "-");
+    return s;
+}
+
+std::string toLowerASCII(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return s;
+}
+
+std::vector<AchievementEntry> loadAllAchievements(bool revealSecretHints) {
+    std::vector<AchievementEntry> entries;
+    std::unordered_set<std::string> seenIDs;
+
+    auto jsonPath = Mod::get()->getResourcesDir() / "achievements.json";
+    auto jsonRes = file::readJson(jsonPath);
+    if (jsonRes.isOk()) {
+        auto root = jsonRes.unwrap();
+        if (root.isArray()) {
+            for (const auto& item : root) {
+                AchievementEntry e;
+                e.index = static_cast<int>(item["index"].asInt().unwrapOr(0));
+                e.id = item["id"].asString().unwrapOr("");
+                e.key = item["key"].asString().unwrapOr(deriveKeyFromID(e.id));
+                e.title = item["name"].asString().unwrapOr("Unknown");
+                e.achievedDescription = item["achievedDescription"].asString().unwrapOr("");
+                e.description = item["description"].asString().unwrapOr(e.achievedDescription);
+                e.rewardRaw = item["reward"].asString().unwrapOr("");
+                e.rewardTypeStr = item["rewardType"].asString().unwrapOr("");
+                e.rewardID = static_cast<int>(item["rewardID"].asInt().unwrapOr(-1));
+
+                if (e.id.empty()) continue;
+
+                e.category = classifyAchievement(e.key, e.id);
+                e.isCoinOnly = (e.rewardID <= 0 || e.rewardTypeStr.empty() || e.rewardTypeStr == " ");
+                e.unlockType = e.isCoinOnly ? UnlockType::GJItem : parseUnlockType(e.rewardTypeStr);
+
+                auto hintIt = kSecretHints.find(e.id);
+                if (hintIt != kSecretHints.end() && (e.category == AchievementCategory::Gameplay || revealSecretHints)) {
+                    e.description = hintIt->second.first;
+                    e.achievedDescription = hintIt->second.second;
+                }
+
+                e.statKey = getStatKeyForAchievement(e.key, e.isFollowedCreators);
+                if (!e.statKey.empty()) {
+                    if (startsWith(e.key, "path")) {
+                        // pathXX.00 is unlock (1000? no, unlock is binary), pathXX.01..10 are rank * 100
+                        auto dot = e.key.find('.');
+                        if (dot != std::string::npos) {
+                            int rank = 0;
+                            try {
+                                rank = std::stoi(e.key.substr(dot + 1));
+                            } catch (...) {
+                                rank = 0;
+                            }
+                            e.targetValue = rank > 0 ? rank * 100 : 0;
+                        }
+                    } else {
+                        e.targetValue = extractTargetNumber(e.achievedDescription);
+                    }
+                }
+
+                seenIDs.insert(e.id);
+                entries.push_back(std::move(e));
+            }
+        }
+    } else {
+        log::warn("Failed to read resources/achievements.json: {}", jsonRes.unwrapErr());
+    }
+
+    // Merge any live achievements present in AchievementManager that aren't in JSON
+    auto am = AchievementManager::sharedState();
+    if (am && am->m_allAchievements) {
+        int nextIdx = static_cast<int>(entries.size()) + 1;
+        for (auto obj : CCArrayExt<CCObject*>(am->m_allAchievements)) {
+            auto dict = typeinfo_cast<CCDictionary*>(obj);
+            if (!dict) continue;
+
+            auto idStr = dict->valueForKey("identifier");
+            if (!idStr) continue;
+            std::string id = idStr->getCString();
+            if (id.empty() || seenIDs.contains(id)) continue;
+
+            AchievementEntry e;
+            e.index = nextIdx++;
+            e.id = id;
+            e.key = deriveKeyFromID(id);
+            if (auto t = dict->valueForKey("title")) e.title = t->getCString();
+            if (auto d = dict->valueForKey("unachievedDescription")) e.description = d->getCString();
+            if (auto ad = dict->valueForKey("achievedDescription")) e.achievedDescription = ad->getCString();
+            if (auto ic = dict->valueForKey("icon")) {
+                e.rewardRaw = ic->getCString();
+                auto pos = e.rewardRaw.find('_');
+                if (pos != std::string::npos) {
+                    e.rewardTypeStr = e.rewardRaw.substr(0, pos);
+                    try {
+                        e.rewardID = std::stoi(e.rewardRaw.substr(pos + 1));
+                    } catch (...) {
+                        e.rewardID = -1;
+                    }
+                }
+            }
+            e.isCoinOnly = (e.rewardID <= 0 || e.rewardTypeStr.empty());
+            e.unlockType = e.isCoinOnly ? UnlockType::GJItem : parseUnlockType(e.rewardTypeStr);
+            e.category = classifyAchievement(e.key, e.id);
+            e.statKey = getStatKeyForAchievement(e.key, e.isFollowedCreators);
+            if (!e.statKey.empty() && !startsWith(e.key, "path")) {
+                e.targetValue = extractTargetNumber(e.achievedDescription);
+            }
+
+            seenIDs.insert(e.id);
+            entries.push_back(std::move(e));
+        }
+    }
+
+    refreshProgress(entries);
+    return entries;
+}
+
+void refreshProgress(std::vector<AchievementEntry>& entries) {
+    auto am = AchievementManager::sharedState();
+    auto gsm = GameStatsManager::sharedState();
+    auto glm = GameLevelManager::sharedState();
+
+    for (auto& e : entries) {
+        e.isEarned = am ? am->isAchievementEarned(e.id.c_str()) : false;
+        e.currentValue = 0;
+
+        if (e.statKey.empty()) continue;
+
+        if (e.isFollowedCreators) {
+            e.currentValue = (glm && glm->m_followedCreators)
+                ? static_cast<int>(glm->m_followedCreators->count())
+                : 0;
+        } else if (e.statKey == "BONUS1") {
+            e.currentValue = getBonusShardMin(gsm, false);
+        } else if (e.statKey == "BONUS2") {
+            e.currentValue = getBonusShardMin(gsm, true);
+        } else if (gsm) {
+            e.currentValue = gsm->getStat(e.statKey.c_str());
+        }
+    }
+}
+
+} // namespace achdata
