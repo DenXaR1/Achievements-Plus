@@ -9,7 +9,6 @@ A cleaner achievements menu for Geometry Dash, made by **DenXaR**.
 - **All / Done / Left** buttons to see what you still need
 - **Progress bars** that show how close you are
 - **Reward icons**: tap one to take a closer look
-- A **Vanilla** button if you want the normal menu
 
 ## How to install
 
@@ -20,6 +19,8 @@ You need Geometry Dash **2.2091** and **Geode 6.1.0** or newer.
 3. Restart the game.
 4. Tap the **Achievements** button on the main menu.
 
+To get the normal menu back, turn the mod off in Geode.
+
 ## Settings
 
 | Setting | What it does |
@@ -29,4 +30,3 @@ You need Geometry Dash **2.2091** and **Geode 6.1.0** or newer.
 | Show Progress | Shows numbers like 185 / 200 |
 | Unfinished First | Puts the ones you still need at the top |
 | Show Secret Hints | Tells you how to get secrets (spoilers!) |
-| Use This Menu | Turn off to get the normal menu back |

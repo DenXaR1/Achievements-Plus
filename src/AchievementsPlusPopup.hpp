@@ -66,7 +66,6 @@ protected:
 
     void onCategorySelected(cocos2d::CCObject* sender);
     void onFilterSelected(cocos2d::CCObject* sender);
-    void onOpenVanilla(cocos2d::CCObject* sender);
 
 public:
     static AchievementsPlusPopup* create();

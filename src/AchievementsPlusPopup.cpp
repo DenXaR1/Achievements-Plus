@@ -101,7 +101,7 @@ void AchievementsPlusPopup::buildHeader() {
 
     // Overall progress bar with text centered inside
     float barX = 180.f;
-    float barW = m_popupW - barX - 98.f;
+    float barW = m_popupW - barX - 14.f;
     float barY = m_popupH - 22.f;
 
     auto pillBar = uihelp::makePillProgressBar(barW, 15.f, ratio, {46, 24, 11}, {105, 205, 45}, {26, 14, 6}, 230, 240);
@@ -114,21 +114,6 @@ void AchievementsPlusPopup::buildHeader() {
     progLbl->setAnchorPoint({0.5f, 0.5f});
     progLbl->setPosition({barX + barW / 2.f, barY + 0.3f});
     m_mainLayer->addChild(progLbl, 3);
-
-    // Classic green "Vanilla" button on top right
-    auto vanillaMenu = CCMenu::create();
-    vanillaMenu->setPosition({0.f, 0.f});
-    vanillaMenu->setContentSize({m_popupW, m_popupH});
-    m_mainLayer->addChild(vanillaMenu);
-
-    auto vanillaSpr = ButtonSprite::create("Vanilla", 50, true, "goldFont.fnt", "GJ_button_01.png", 26.f, 0.6f);
-    auto vanillaBtn = CCMenuItemSpriteExtra::create(
-        vanillaSpr,
-        this,
-        menu_selector(AchievementsPlusPopup::onOpenVanilla)
-    );
-    vanillaBtn->setPosition({m_popupW - 48.f, m_popupH - 22.f});
-    vanillaMenu->addChild(vanillaBtn);
 }
 
 void AchievementsPlusPopup::buildSidebar() {
@@ -339,10 +324,10 @@ void AchievementsPlusPopup::applyFilterAndResetScroll() {
     m_curPadX = 2.f;
     m_curPadY = 3.f;
     m_curGapX = 4.f;
-    m_curGapY = m_curCompact ? 4.f : 4.f;
+    m_curGapY = 3.f;
     m_curCardW = (listW - m_curPadX * 2.f - m_curGapX * (m_curCols - 1)) / static_cast<float>(m_curCols);
     m_curCardScale = m_curCompact ? kCompactCardScale : kCardScale;
-    m_curCardH = (m_curCompact ? 53.f : 44.f) * m_curCardScale;
+    m_curCardH = (m_curCompact ? 47.f : 34.f) * m_curCardScale;
     m_curTotalRows = (static_cast<int>(m_filtered.size()) + m_curCols - 1) / m_curCols;
 
     if (m_filtered.empty()) {
@@ -457,11 +442,4 @@ void AchievementsPlusPopup::onFilterSelected(CCObject* sender) {
         m_filterButtons[i].setSelected(sender->getTag() == i);
     }
     applyFilterAndResetScroll();
-}
-
-void AchievementsPlusPopup::onOpenVanilla(CCObject* sender) {
-    auto page = AchievementsLayer::create();
-    if (!page) return;
-    this->onClose(nullptr);
-    page->showLayer(false);
 }

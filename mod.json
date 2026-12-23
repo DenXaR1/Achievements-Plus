@@ -8,7 +8,7 @@
 	},
 	"id": "denxar.achievements_plus",
 	"name": "Achievements Plus",
-	"version": "v1.5.0",
+	"version": "v1.0.0-beta.1",
 	"developer": "DenXaR",
 	"description": "A cleaner achievements menu with categories, search and progress bars.",
 	"resources": {
@@ -75,12 +75,6 @@
 			"description": "Show how to get secret achievements. Contains spoilers!",
 			"type": "bool",
 			"default": false
-		},
-		"replace-vanilla": {
-			"name": "Use This Menu",
-			"description": "Open this menu instead of the normal one when you tap Achievements.",
-			"type": "bool",
-			"default": true
 		}
 	}
 }
