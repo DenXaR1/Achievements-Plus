@@ -103,19 +103,6 @@ namespace uihelp {
         return ns;
     }
 
-    // Rounded vertical pill accent strip (replaces sharp rectangular accent strips).
-    inline geode::NineSlice* makeVerticalPill(
-        float w,
-        float h,
-        cocos2d::ccColor3B color,
-        GLubyte opacity = 255
-    ) {
-        auto pill = makeCapsule(h, w, color, opacity);
-        pill->setAnchorPoint({0.5f, 0.5f});
-        pill->setRotation(90.f);
-        return pill;
-    }
-
     // Vanilla-style outlined pill progress bar (matches GD's Pause Menu / level bar shape).
     // Anchor point is left-center {0.f, 0.5f}.
     inline cocos2d::CCNode* makePillProgressBar(
@@ -161,6 +148,31 @@ namespace uihelp {
         stencil->setScaleMultiplier(std::max(0.05f, safeScale));
         stencil->setContentSize({w, h});
         return stencil;
+    }
+
+    // Vanilla GD button background that can switch between two textures without
+    // being rebuilt (rebuilding a button from inside its own callback is unsafe).
+    struct ButtonBg {
+        cocos2d::CCNode* normal = nullptr;
+        cocos2d::CCNode* selected = nullptr;
+
+        void setSelected(bool value) {
+            if (normal) normal->setVisible(!value);
+            if (selected) selected->setVisible(value);
+        }
+    };
+
+    inline ButtonBg addButtonBg(cocos2d::CCNode* parent, float w, float h) {
+        auto make = [&](char const* texture) {
+            auto bg = geode::NineSlice::create(texture);
+            bg->setContentSize({w, h});
+            bg->setPosition({w / 2.f, h / 2.f});
+            parent->addChild(bg, -1);
+            return bg;
+        };
+        ButtonBg result{make("GJ_button_01.png"), make("GJ_button_02.png")};
+        result.setSelected(false);
+        return result;
     }
 
     // CCMenu subclass that rejects touches starting outside a scroll viewport node.

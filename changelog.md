@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.4.0
+- Simpler look: vanilla GD buttons for categories and filters; removed accent lines, category mini bars, card tags, rims and the extra title row.
+- Fixed the missing Map Packs icon and gave Stars, Coins, Shards and Paths matching game icons.
+- Fixed buttons being destroyed and rebuilt from inside their own tap.
+- Search now accepts punctuation.
+- Faster opening, category switching and searching.
+
 ## v1.3.0
 - Bigger interface that fills the screen, with larger cards, category buttons and text.
 - Removed the slider bars; lists still scroll by swipe or mouse wheel.

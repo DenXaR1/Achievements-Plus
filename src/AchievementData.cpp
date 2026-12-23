@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cctype>
 #include <map>
-#include <regex>
 #include <unordered_set>
 
 using namespace geode::prelude;
@@ -85,15 +84,15 @@ const std::vector<CategoryMeta>& getCategories() {
         {AchievementCategory::All, "All Achievements", "All", "GJ_achBtn_001.png"},
         {AchievementCategory::MainLevels, "Main Levels", "Main Levels", "GJ_playBtn2_001.png"},
         {AchievementCategory::Tower, "The Tower", "The Tower", "GJ_lock_open_001.png"},
-        {AchievementCategory::Spinoffs, "Spinoffs", "Spinoffs", "GJ_playBtn_001.png", true, {120, 220, 255}},
+        {AchievementCategory::Spinoffs, "Spinoffs", "Spinoffs", "GJ_playBtn_001.png"},
         {AchievementCategory::Demons, "Demon Levels", "Demons", "diffIcon_06_btn_001.png"},
         {AchievementCategory::Insanes, "Insane Levels", "Insanes", "diffIcon_05_btn_001.png"},
         {AchievementCategory::OnlineLevels, "Online & Daily Levels", "Online", "GJ_searchBtn_001.png"},
-        {AchievementCategory::PacksLists, "Map Packs, Gauntlets & Lists", "Packs", "GJ_mapPackBtn_001.png"},
-        {AchievementCategory::StarsMoons, "Stars & Moons", "Stars", "GJ_bigStar_noShadow_001.png"},
-        {AchievementCategory::CoinsDiamonds, "Coins & Diamonds", "Coins", "GJ_bigDiamond_noShadow_001.png"},
-        {AchievementCategory::Shards, "Shards of Power", "Shards", "GJ_bigDiamond_noShadow_001.png", true, {255, 160, 80}},
-        {AchievementCategory::Paths, "Paths of Power", "Paths", "GJ_bigMoon_noShadow_001.png", true, {190, 140, 255}},
+        {AchievementCategory::PacksLists, "Map Packs, Gauntlets & Lists", "Packs", "GJ_mapPacksBtn_001.png"},
+        {AchievementCategory::StarsMoons, "Stars & Moons", "Stars", "GJ_starsIcon_001.png"},
+        {AchievementCategory::CoinsDiamonds, "Coins & Diamonds", "Coins", "GJ_coinsIcon_001.png"},
+        {AchievementCategory::Shards, "Shards of Power", "Shards", "fireShardBig_001.png"},
+        {AchievementCategory::Paths, "Paths of Power", "Paths", "pathIcon_01_001.png"},
         {AchievementCategory::Stats, "Jumps, Attempts & Kills", "Stats", "GJ_infoIcon_001.png"},
         {AchievementCategory::Creator, "Creator", "Creator", "GJ_hammerIcon_001.png"},
         {AchievementCategory::Community, "Likes, Ratings & Friends", "Community", "GJ_likesIcon_001.png"},
@@ -225,18 +224,19 @@ std::string getStatKeyForAchievement(const std::string& key, bool& outIsFollowed
 }
 
 int extractTargetNumber(const std::string& text) {
-    static const std::regex kNumRegex(R"(\b(\d{1,3}(?:,\d{3})+|\d+)\b)");
-    std::smatch match;
-    if (std::regex_search(text, match, kNumRegex)) {
-        std::string digits;
-        for (char c : match[1].str()) {
-            if (c != ',') digits.push_back(c);
+    // First standalone number in the text, thousands separators allowed
+    auto isDigit = [&text](size_t i) {
+        return i < text.size() && std::isdigit(static_cast<unsigned char>(text[i]));
+    };
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (!isDigit(i) || (i > 0 && std::isalnum(static_cast<unsigned char>(text[i - 1])))) continue;
+        int value = 0;
+        size_t j = i;
+        while (isDigit(j) || (j < text.size() && text[j] == ',' && isDigit(j + 1))) {
+            if (text[j] != ',' && value < 100000000) value = value * 10 + (text[j] - '0');
+            ++j;
         }
-        try {
-            return std::stoi(digits);
-        } catch (...) {
-            return 0;
-        }
+        return value;
     }
     if (text.find(" a ") != std::string::npos || text.find("an ") != std::string::npos || text.find("first") != std::string::npos) {
         return 1;
@@ -364,6 +364,10 @@ std::vector<AchievementEntry> loadAllAchievements(bool revealSecretHints) {
             seenIDs.insert(e.id);
             entries.push_back(std::move(e));
         }
+    }
+
+    for (auto& e : entries) {
+        e.searchText = toLowerASCII(e.title + " " + e.description + " " + e.achievedDescription + " " + e.key);
     }
 
     refreshProgress(entries);

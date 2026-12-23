@@ -11,7 +11,6 @@ protected:
         float width,
         float height,
         bool compact,
-        bool showCategoryTag,
         bool showStatProgress,
         bool usePlayerColors,
         cocos2d::CCNode* clipNode
@@ -24,7 +23,6 @@ public:
         float width,
         float height,
         bool compact,
-        bool showCategoryTag,
         bool showStatProgress,
         bool usePlayerColors,
         cocos2d::CCNode* clipNode = nullptr

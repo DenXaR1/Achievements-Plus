@@ -29,8 +29,6 @@ struct CategoryMeta {
     std::string name;
     std::string shortName;
     std::string iconFrame;
-    bool useTint = false;
-    cocos2d::ccColor3B tint = {255, 255, 255};
 };
 
 struct AchievementEntry {
@@ -40,6 +38,7 @@ struct AchievementEntry {
     std::string title;
     std::string description;
     std::string achievedDescription;
+    std::string searchText; // lowercased once so typing in the search box stays fast
     std::string rewardRaw;
     std::string rewardTypeStr;
     UnlockType unlockType = UnlockType::GJItem;

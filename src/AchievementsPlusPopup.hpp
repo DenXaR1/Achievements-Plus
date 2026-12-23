@@ -3,8 +3,10 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/TextInput.hpp>
+#include <array>
 #include <unordered_map>
 #include "AchievementData.hpp"
+#include "UIHelpers.hpp"
 
 class AchievementCard;
 
@@ -16,7 +18,7 @@ enum class StatusFilter {
 
 class AchievementsPlusPopup : public geode::Popup {
 protected:
-    std::vector<AchievementEntry> m_allAchievements;
+    std::vector<AchievementEntry>* m_entries = nullptr; // shared cache, not copied
     std::vector<const AchievementEntry*> m_filtered;
     std::unordered_map<int, AchievementCard*> m_activeCards;
 
@@ -24,7 +26,6 @@ protected:
     StatusFilter m_statusFilter = StatusFilter::All;
     std::string m_searchQuery;
 
-    float m_sidebarScrollOffset = 0.f;
     float m_lastScrollFromTop = -1.f;
     int m_visibleStartIdx = -1;
     int m_visibleEndIdx = -1;
@@ -33,7 +34,6 @@ protected:
     bool m_curCompact = false;
     bool m_curShowStatProgress = true;
     bool m_curUsePlayerColors = true;
-    bool m_curShowCategoryTag = true;
     int m_curCols = 1;
     int m_curTotalRows = 0;
     float m_curCardW = 0.f;
@@ -51,19 +51,18 @@ protected:
 
     geode::ScrollLayer* m_sidebarScroll = nullptr;
     cocos2d::CCMenu* m_sidebarMenu = nullptr;
-    cocos2d::CCMenu* m_filterMenu = nullptr;
     geode::ScrollLayer* m_cardsScroll = nullptr;
     geode::TextInput* m_searchInput = nullptr;
-    cocos2d::CCLabelBMFont* m_sectionInfoLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_resultCountLabel = nullptr;
+    std::vector<uihelp::ButtonBg> m_categoryButtons;
+    std::array<uihelp::ButtonBg, 3> m_filterButtons;
 
     bool init() override;
     void update(float dt) override;
     void buildHeader();
     void buildSidebar();
     void buildContentArea();
-    void rebuildSidebarButtons();
-    void rebuildFilterPills();
+    void buildSidebarButtons();
+    void buildFilterButtons();
     void applyFilterAndResetScroll();
     void updateVisibleCards(bool force = false);
 
