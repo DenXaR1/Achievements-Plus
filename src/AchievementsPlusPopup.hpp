@@ -46,7 +46,8 @@ protected:
     // Popup size depends on the screen, so the panels are computed in init
     float m_popupW = 0.f;
     float m_popupH = 0.f;
-    float m_rowH = 0.f; // shared by category buttons and achievement rows
+    float m_rowH = 0.f;      // achievement rows
+    float m_categoryH = 0.f; // category buttons, smaller than the rows
 
     geode::ScrollLayer* m_sidebarScroll = nullptr;
     cocos2d::CCMenu* m_sidebarMenu = nullptr;
@@ -58,6 +59,7 @@ protected:
     bool init() override;
     void update(float dt) override;
     void buildHeader();
+    float progressWidth() const;
     void buildDecorations();
     void buildSidebar();
     void buildContentArea();

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.0-beta.4
+- Title and a smaller progress bar moved into one top row, so the lists get more room
+- Smaller category buttons
+- Reward icons moved left, and progress bars line up
+
 ## v1.0.0-beta.3
 - Categories and achievements line up, with rows of the same height
 - Search box is as tall as the All / Done / Left buttons

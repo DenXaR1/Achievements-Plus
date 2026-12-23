@@ -113,7 +113,7 @@ bool AchievementCard::init(
     bg->setPosition({width / 2.f, height / 2.f});
     this->addChild(bg);
 
-    float iconX = compact ? 22.f : 27.f;
+    float iconX = compact ? 22.f : 18.f;
     float iconY = compact ? (height - 14.5f) : (height / 2.f);
 
     // Clickable reward icon (clipped to ScrollLayer viewport)
@@ -191,7 +191,7 @@ bool AchievementCard::init(
         }
     } else {
         // Wide single-column row (about 35 units tall)
-        float textLeft = 50.f;
+        float textLeft = 36.f;
         float rightPad = m_entry.isEarned ? 22.f : 11.f;
         float maxTextW = width - textLeft - rightPad;
 
@@ -220,10 +220,12 @@ bool AchievementCard::init(
             statLbl->setScale(0.34f);
             statLbl->setAnchorPoint({1.f, 0.5f});
             statLbl->setColor(statCol);
-            statLbl->setPosition({width - 9.f, 7.f});
+            statLbl->setPosition({width - 9.f, 7.6f});
             this->addChild(statLbl);
 
-            float barW = std::max(46.f, width - textLeft - statLbl->getScaledContentWidth() - 18.f);
+            // Same width on every row (longer counters only if they need it)
+            float statW = std::max(46.f, statLbl->getScaledContentWidth());
+            float barW = std::max(46.f, width - textLeft - statW - 16.f);
             auto bar = uihelp::makePillProgressBar(barW, 5.8f, ratio, barTroughCol, fillCol, barOutlineCol);
             bar->setPosition({textLeft, 7.f});
             this->addChild(bar);
