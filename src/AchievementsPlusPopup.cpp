@@ -48,10 +48,10 @@ AchievementsPlusPopup* AchievementsPlusPopup::create() {
 }
 
 bool AchievementsPlusPopup::init() {
-    // Fill as much of the screen as possible
+    // Leave some of the game visible around the menu; shrink to fit small screens
     auto winSize = CCDirector::sharedDirector()->getWinSize();
-    m_popupW = std::min(winSize.width - 8.f, 610.f);
-    m_popupH = std::min(winSize.height - 6.f, 314.f);
+    m_popupW = std::min(winSize.width - 8.f, 500.f);
+    m_popupH = std::min(winSize.height - 6.f, 280.f);
     if (!Popup::init(m_popupW, m_popupH)) return false;
 
     bool revealHints = Mod::get()->getSettingValue<bool>("show-secret-hints");
@@ -175,7 +175,8 @@ void AchievementsPlusPopup::buildSidebarButtons() {
         m_categoryButtons.back().setSelected(cat.id == m_selectedCategory);
 
         if (auto icon = CCSprite::createWithSpriteFrameName(cat.iconFrame.c_str())) {
-            constexpr float kIconSide = 20.f;
+            // The path icon has empty space around it, so it needs to be drawn larger
+            const float kIconSide = cat.id == AchievementCategory::Paths ? 27.f : 20.f;
             icon->setScale(std::min(kIconSide / icon->getContentWidth(), kIconSide / icon->getContentHeight()));
             icon->setPosition({18.f, kCategoryH / 2.f + 1.f});
             node->addChild(icon);

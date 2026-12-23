@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.0-beta.2
+- Smaller menu window, with the same size buttons and text
+- Bigger Paths icon
+- Added links to GitHub
+
 ## v1.0.0-beta.1
 First beta.
 

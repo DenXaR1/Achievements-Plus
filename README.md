@@ -1,6 +1,6 @@
 # Achievements Plus
 
-A cleaner achievements menu for Geometry Dash, made by **DenXaR**.
+A cleaner achievements menu for Geometry Dash, made by [**DenXaR**](https://github.com/DenXaR1).
 
 ## What you get
 

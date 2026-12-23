@@ -10,4 +10,4 @@ A cleaner, easier way to look through your **achievements**.
 
 You can change colors, layout and sorting in the mod settings.
 
-Made by **DenXaR**
+Made by [**DenXaR**](https://github.com/DenXaR1)
