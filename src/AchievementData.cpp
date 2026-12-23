@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cctype>
 #include <map>
-#include <regex>
 #include <unordered_set>
 
 using namespace geode::prelude;
@@ -82,68 +81,57 @@ namespace achdata {
 
 const std::vector<CategoryMeta>& getCategories() {
     static const std::vector<CategoryMeta> kCategories = {
-        {AchievementCategory::All, "All Achievements", "All", "GJ_achBtn_001.png"},
-        {AchievementCategory::MainLevels, "Main Levels", "Main Levels", "GJ_playBtn2_001.png"},
-        {AchievementCategory::Tower, "The Tower", "The Tower", "GJ_lock_open_001.png"},
-        {AchievementCategory::Spinoffs, "Spinoffs", "Spinoffs", "GJ_playBtn_001.png", true, {120, 220, 255}},
-        {AchievementCategory::DemonsInsanes, "Demons & Insanes", "Demons", "diffIcon_06_btn_001.png"},
-        {AchievementCategory::OnlineLevels, "Online Levels", "Online", "GJ_searchBtn_001.png"},
-        {AchievementCategory::Collectibles, "Collectibles", "Collectibles", "GJ_bigStar_noShadow_001.png"},
-        {AchievementCategory::Gameplay, "Gameplay Stats", "Gameplay", "GJ_infoIcon_001.png"},
-        {AchievementCategory::Shards, "Shards of Power", "Shards", "GJ_bigDiamond_noShadow_001.png", true, {255, 160, 80}},
-        {AchievementCategory::Paths, "Paths of Power", "Paths", "GJ_bigMoon_noShadow_001.png", true, {190, 140, 255}},
-        {AchievementCategory::SocialCreator, "Social & Creator", "Social", "GJ_hammerIcon_001.png"},
-        {AchievementCategory::SecretsVaults, "Secrets & Vaults", "Secrets", "GJ_lock_001.png"},
+        {AchievementCategory::All, "All", "GJ_achBtn_001.png"},
+        {AchievementCategory::MainLevels, "Main Levels", "GJ_playBtn2_001.png"},
+        {AchievementCategory::Tower, "The Tower", "GJ_lock_open_001.png"},
+        {AchievementCategory::Spinoffs, "Spinoffs", "GJ_playBtn_001.png"},
+        {AchievementCategory::Demons, "Demons", "diffIcon_06_btn_001.png"},
+        {AchievementCategory::Insanes, "Insanes", "diffIcon_05_btn_001.png"},
+        {AchievementCategory::OnlineLevels, "Online", "GJ_searchBtn_001.png"},
+        {AchievementCategory::PacksLists, "Packs", "GJ_mapPacksBtn_001.png"},
+        {AchievementCategory::StarsMoons, "Stars", "GJ_starsIcon_001.png"},
+        {AchievementCategory::CoinsDiamonds, "Coins", "GJ_coinsIcon_001.png"},
+        {AchievementCategory::Shards, "Shards", "fireShardBig_001.png"},
+        {AchievementCategory::Paths, "Paths", "pathIcon_01_001.png"},
+        {AchievementCategory::Stats, "Stats", "GJ_infoIcon_001.png"},
+        {AchievementCategory::Creator, "Creator", "GJ_hammerIcon_001.png"},
+        {AchievementCategory::Community, "Community", "GJ_likesIcon_001.png"},
+        {AchievementCategory::SecretsVaults, "Secrets", "GJ_lock_001.png"},
+        {AchievementCategory::Extras, "Extras", "gj_ytIcon_001.png"},
     };
     return kCategories;
-}
-
-const CategoryMeta& getCategoryMeta(AchievementCategory cat) {
-    const auto& cats = getCategories();
-    for (const auto& c : cats) {
-        if (c.id == cat) return c;
-    }
-    return cats.front();
 }
 
 AchievementCategory classifyAchievement(const std::string& key, const std::string& id) {
     std::string k = key.empty() ? deriveKeyFromID(id) : key;
 
-    if (startsWith(k, "subzero") || startsWith(k, "world") || startsWith(k, "mdlevel") || startsWith(k, "mdcoin") || k == "mdrate") {
-        return AchievementCategory::Spinoffs;
-    }
-    if (startsWith(k, "tower")) {
-        return AchievementCategory::Tower;
-    }
-    if (startsWith(k, "level") || startsWith(k, "demoncoin") || k == "special01") {
-        return AchievementCategory::MainLevels;
-    }
-    if (startsWith(k, "demon") || startsWith(k, "insane")) {
-        return AchievementCategory::DemonsInsanes;
-    }
-    if (startsWith(k, "custom") || startsWith(k, "daily") || startsWith(k, "mappacks") || startsWith(k, "gauntlets") || startsWith(k, "lists")) {
-        return AchievementCategory::OnlineLevels;
-    }
-    if (startsWith(k, "stars") || startsWith(k, "moons") || startsWith(k, "coins") || startsWith(k, "usercoins") || startsWith(k, "diamonds")) {
-        return AchievementCategory::Collectibles;
-    }
-    if (startsWith(k, "jump") || startsWith(k, "attempt") ||
-        k == "secret01" || k == "secret02" || k == "secret02b" ||
-        k == "secret03" || k == "secret03b" || k == "secret18") {
-        return AchievementCategory::Gameplay;
-    }
-    if (startsWith(k, "shard")) {
-        return AchievementCategory::Shards;
-    }
-    if (startsWith(k, "path")) {
-        return AchievementCategory::Paths;
-    }
-    if (startsWith(k, "like") || startsWith(k, "rateDiff") || startsWith(k, "followCreator") ||
-        startsWith(k, "friends") || startsWith(k, "creator") || k == "submit" ||
-        startsWith(k, "hyped") || startsWith(k, "follower")) {
-        return AchievementCategory::SocialCreator;
-    }
-    return AchievementCategory::SecretsVaults;
+    auto any = [&k](std::initializer_list<const char*> prefixes) {
+        for (auto p : prefixes) {
+            if (startsWith(k, p)) return true;
+        }
+        return false;
+    };
+    using C = AchievementCategory;
+
+    if (k == "secret01" || k == "secret02" || k == "secret02b" ||
+        k == "secret03" || k == "secret03b" || k == "secret18") return C::Stats;
+    // "rateDiff" must be checked before the plain "rate" key below
+    if (any({"like", "rateDiff", "followCreator", "friends"})) return C::Community;
+    if (k == "rate" || k == "mdrate" || any({"moreGames", "facebook", "youtube", "twitter"})) return C::Extras;
+    if (any({"subzero", "world", "mdlevel", "mdcoin"})) return C::Spinoffs;
+    if (any({"tower"})) return C::Tower;
+    if (any({"level", "demoncoin", "special", "steam"})) return C::MainLevels;
+    if (any({"demon"})) return C::Demons;
+    if (any({"insane"})) return C::Insanes;
+    if (any({"custom", "daily"})) return C::OnlineLevels;
+    if (any({"mappacks", "gauntlets", "lists"})) return C::PacksLists;
+    if (any({"stars", "moons"})) return C::StarsMoons;
+    if (any({"coins", "usercoins", "diamonds"})) return C::CoinsDiamonds;
+    if (any({"shard"})) return C::Shards;
+    if (any({"path"})) return C::Paths;
+    if (any({"jump", "attempt"})) return C::Stats;
+    if (any({"creator", "submit", "hyped", "follower"})) return C::Creator;
+    return C::SecretsVaults;
 }
 
 UnlockType parseUnlockType(const std::string& typeStr) {
@@ -228,18 +216,19 @@ std::string getStatKeyForAchievement(const std::string& key, bool& outIsFollowed
 }
 
 int extractTargetNumber(const std::string& text) {
-    static const std::regex kNumRegex(R"(\b(\d{1,3}(?:,\d{3})+|\d+)\b)");
-    std::smatch match;
-    if (std::regex_search(text, match, kNumRegex)) {
-        std::string digits;
-        for (char c : match[1].str()) {
-            if (c != ',') digits.push_back(c);
+    // First standalone number in the text, thousands separators allowed
+    auto isDigit = [&text](size_t i) {
+        return i < text.size() && std::isdigit(static_cast<unsigned char>(text[i]));
+    };
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (!isDigit(i) || (i > 0 && std::isalnum(static_cast<unsigned char>(text[i - 1])))) continue;
+        int value = 0;
+        size_t j = i;
+        while (isDigit(j) || (j < text.size() && text[j] == ',' && isDigit(j + 1))) {
+            if (text[j] != ',' && value < 100000000) value = value * 10 + (text[j] - '0');
+            ++j;
         }
-        try {
-            return std::stoi(digits);
-        } catch (...) {
-            return 0;
-        }
+        return value;
     }
     if (text.find(" a ") != std::string::npos || text.find("an ") != std::string::npos || text.find("first") != std::string::npos) {
         return 1;
@@ -292,7 +281,7 @@ std::vector<AchievementEntry> loadAllAchievements(bool revealSecretHints) {
                 e.unlockType = e.isCoinOnly ? UnlockType::GJItem : parseUnlockType(e.rewardTypeStr);
 
                 auto hintIt = kSecretHints.find(e.id);
-                if (hintIt != kSecretHints.end() && (e.category == AchievementCategory::Gameplay || revealSecretHints)) {
+                if (hintIt != kSecretHints.end() && (e.category == AchievementCategory::Stats || revealSecretHints)) {
                     e.description = hintIt->second.first;
                     e.achievedDescription = hintIt->second.second;
                 }
@@ -300,7 +289,7 @@ std::vector<AchievementEntry> loadAllAchievements(bool revealSecretHints) {
                 e.statKey = getStatKeyForAchievement(e.key, e.isFollowedCreators);
                 if (!e.statKey.empty()) {
                     if (startsWith(e.key, "path")) {
-                        // pathXX.00 is unlock (1000? no, unlock is binary), pathXX.01..10 are rank * 100
+                        // pathXX.00 is a plain unlock with no progress; pathXX.01..10 need rank * 100
                         auto dot = e.key.find('.');
                         if (dot != std::string::npos) {
                             int rank = 0;
@@ -367,6 +356,10 @@ std::vector<AchievementEntry> loadAllAchievements(bool revealSecretHints) {
             seenIDs.insert(e.id);
             entries.push_back(std::move(e));
         }
+    }
+
+    for (auto& e : entries) {
+        e.searchText = toLowerASCII(e.title + " " + e.description + " " + e.achievedDescription + " " + e.key);
     }
 
     refreshProgress(entries);

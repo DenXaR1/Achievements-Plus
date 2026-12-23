@@ -8,22 +8,20 @@
 using namespace geode::prelude;
 
 namespace {
-    constexpr float kPopupW = 470.f;
-    constexpr float kPopupH = 285.f;
-
-    constexpr float kSidebarX = 12.f;
-    constexpr float kSidebarY = 12.f;
-    constexpr float kSidebarW = 128.f;
-    constexpr float kSidebarH = 226.f;
-    constexpr float kSbScrollW = kSidebarW - 18.f;
-    constexpr float kSbScrollH = kSidebarH - 8.f;
-
-    constexpr float kRightX = 148.f;
-    constexpr float kRightW = 310.f;
-    constexpr float kListY = 12.f;
-    constexpr float kListH = 181.f;
-    constexpr float kListScrollW = kRightW - 18.f;
-    constexpr float kListScrollH = kListH - 8.f;
+    constexpr float kMargin = 8.f;
+    constexpr float kHeaderH = 40.f; // the single row above both lists
+    constexpr float kSidebarW = 150.f;
+    constexpr float kRightX = kMargin + kSidebarW + 8.f;
+    constexpr float kRowPad = 2.f;
+    constexpr float kRowGap = 3.f;
+    constexpr float kTargetRowH = 41.5f;
+    constexpr float kTargetCategoryH = 27.f;
+    constexpr float kProgressW = 92.f;
+    constexpr float kCardScale = 1.22f;
+    constexpr float kCompactCardScale = 1.1f;
+    constexpr float kPillW = 44.f;
+    constexpr float kPillH = 25.f;
+    constexpr float kPillGap = 4.f;
 
     // Cache the parsed JSON dataset across opens so opening/closing is instant
     std::vector<AchievementEntry>& getCachedAchievements(bool revealHints) {
@@ -53,28 +51,27 @@ AchievementsPlusPopup* AchievementsPlusPopup::create() {
 }
 
 bool AchievementsPlusPopup::init() {
-    if (!Popup::init(kPopupW, kPopupH)) return false;
+    // Leave some of the game visible around the menu; shrink to fit small screens
+    auto winSize = CCDirector::sharedDirector()->getWinSize();
+    m_popupW = std::min(winSize.width - 8.f, 500.f);
+    m_popupH = std::min(winSize.height - 6.f, 280.f);
+    if (!Popup::init(m_popupW, m_popupH)) return false;
 
     bool revealHints = Mod::get()->getSettingValue<bool>("show-secret-hints");
-    m_allAchievements = getCachedAchievements(revealHints);
+    m_entries = &getCachedAchievements(revealHints);
 
     this->setID("achievements-plus-popup");
-    this->setZOrder(100);
 
-    // Classic golden corner accents
-    for (int i = 0; i < 4; ++i) {
-        auto corner = CCSprite::createWithSpriteFrameName("dailyLevelCorner_001.png");
-        if (!corner) break;
-        bool right = (i == 1 || i == 3);
-        bool top = (i == 2 || i == 3);
-        corner->setAnchorPoint({right ? 1.f : 0.f, top ? 1.f : 0.f});
-        corner->setPosition({right ? kPopupW : 0.f, top ? kPopupH : 0.f});
-        corner->setFlipX(right);
-        corner->setFlipY(top);
-        corner->setScale(0.62f);
-        m_mainLayer->addChild(corner, 5);
-    }
+    // Fit a whole number of rows in each list so nothing is cut in half before you scroll
+    float space = m_popupH - kHeaderH - kMargin - 8.f - kRowPad * 2.f;
+    auto fitRows = [space](float target) {
+        float rows = std::max(1.f, std::round((space + kRowGap) / (target + kRowGap)));
+        return (space - (rows - 1.f) * kRowGap) / rows;
+    };
+    m_rowH = fitRows(kTargetRowH);
+    m_categoryH = fitRows(kTargetCategoryH);
 
+    buildDecorations();
     buildHeader();
     buildSidebar();
     buildContentArea();
@@ -95,76 +92,76 @@ void AchievementsPlusPopup::update(float dt) {
 }
 
 void AchievementsPlusPopup::buildHeader() {
-    int total = static_cast<int>(m_allAchievements.size());
+    int total = static_cast<int>(m_entries->size());
     int earned = 0;
-    for (const auto& e : m_allAchievements) {
+    for (const auto& e : *m_entries) {
         if (e.isEarned) earned++;
     }
     float ratio = total > 0 ? (static_cast<float>(earned) / static_cast<float>(total)) : 0.f;
     float pct = ratio * 100.f;
 
+    float rowY = m_popupH - kHeaderH / 2.f - 1.f;
+
+    // Title sits above the categories, clear of the close button
     auto title = CCLabelBMFont::create("Achievements", "goldFont.fnt");
-    title->setAnchorPoint({0.f, 0.5f});
-    title->setScale(0.70f);
-    title->setPosition({30.f, kPopupH - 22.f});
+    title->limitLabelWidth(kSidebarW - 26.f, 0.65f, 0.3f);
+    title->setPosition({kMargin + kSidebarW / 2.f + 9.f, rowY});
     m_mainLayer->addChild(title);
 
-    // Vanilla pill-shaped overall progress bar with text centered inside (like Pause Menu)
-    bool usePlayerColors = Mod::get()->getSettingValue<bool>("use-player-colors");
-    ccColor3B fillCol = {122, 240, 62};
-    if (usePlayerColors) {
-        if (auto gm = GameManager::sharedState()) {
-            fillCol = gm->colorForIdx(gm->getPlayerColor());
-        }
-    }
-
-    float barW = 166.f;
-    float barH = 13.f;
-    float barX = 196.f;
-    float barY = kPopupH - 22.f;
-
-    auto pillBar = uihelp::makePillProgressBar(barW, barH, ratio, {46, 24, 11}, fillCol, {26, 14, 6}, 230, 240);
-    pillBar->setPosition({barX, barY});
+    // Small overall progress bar at the start of the toolbar
+    float barW = this->progressWidth();
+    auto pillBar = uihelp::makePillProgressBar(barW, 17.f, ratio, {46, 24, 11}, {105, 205, 45}, {26, 14, 6}, 230, 240);
+    pillBar->setPosition({kRightX + 1.f, rowY});
     m_mainLayer->addChild(pillBar);
 
-    std::string progText = fmt::format("{} / {}  ({:.1f}%)", earned, total, pct);
+    // Rounded down, so it only says 100% when everything is done
+    std::string progText = fmt::format("{}/{}  {}%", earned, total, static_cast<int>(pct));
     auto progLbl = CCLabelBMFont::create(progText.c_str(), "bigFont.fnt");
-    progLbl->setScale(0.25f);
-    progLbl->setAnchorPoint({0.5f, 0.5f});
-    progLbl->setPosition({barX + barW / 2.f, barY + 0.3f});
+    progLbl->limitLabelWidth(barW - 8.f, 0.3f, 0.15f);
+    progLbl->setPosition({kRightX + 1.f + barW / 2.f, rowY + 0.5f});
     m_mainLayer->addChild(progLbl, 3);
+}
 
-    // Classic green "Vanilla" button on top right
-    auto vanillaMenu = CCMenu::create();
-    vanillaMenu->setPosition({0.f, 0.f});
-    vanillaMenu->setContentSize({kPopupW, kPopupH});
-    m_mainLayer->addChild(vanillaMenu);
+float AchievementsPlusPopup::progressWidth() const {
+    // Shares the space left of the filter buttons with the search box
+    float free = m_popupW - kRightX - kMargin - (3 * kPillW + 2 * kPillGap) - 10.f;
+    return std::clamp(free * 0.52f, 40.f, kProgressW);
+}
 
-    auto vanillaSpr = ButtonSprite::create("Vanilla", 50, true, "goldFont.fnt", "GJ_button_01.png", 21.f, 0.46f);
-    auto vanillaBtn = CCMenuItemSpriteExtra::create(
-        vanillaSpr,
-        this,
-        menu_selector(AchievementsPlusPopup::onOpenVanilla)
-    );
-    vanillaBtn->setPosition({kPopupW - 50.f, kPopupH - 22.f});
-    vanillaMenu->addChild(vanillaBtn);
-
-    // Soft rounded capsule divider under header
-    auto divider = uihelp::makeCapsule(kPopupW - 28.f, 2.f, {64, 34, 14}, 190);
-    divider->setPosition({14.f, kPopupH - 40.f});
-    m_mainLayer->addChild(divider);
+void AchievementsPlusPopup::buildDecorations() {
+    // Golden corner pieces, like the game's own reward windows
+    for (int i = 0; i < 4; ++i) {
+        auto corner = CCSprite::createWithSpriteFrameName("rewardCorner_001.png");
+        if (!corner) break;
+        bool right = (i % 2) == 1;
+        bool top = i >= 2;
+        corner->setAnchorPoint({right ? 1.f : 0.f, top ? 1.f : 0.f});
+        corner->setPosition({right ? m_popupW : 0.f, top ? m_popupH : 0.f});
+        corner->setFlipX(right);
+        corner->setFlipY(top);
+        corner->setScale(0.5f);
+        m_mainLayer->addChild(corner, 5);
+    }
+    // The close button stays above the top-left corner piece
+    if (m_closeBtn && m_closeBtn->getParent()) {
+        m_closeBtn->getParent()->setZOrder(10);
+    }
 }
 
 void AchievementsPlusPopup::buildSidebar() {
+    float sidebarH = m_popupH - kHeaderH - kMargin;
+    float scrollW = kSidebarW - 8.f;
+    float scrollH = sidebarH - 8.f;
+
     // Softly rounded dark-brown inset well with outer rim
-    auto bg = uihelp::makeFramedBox(kSidebarW, kSidebarH, {76, 40, 16}, {36, 18, 8}, 228, 200, 0.72f, 1.4f);
-    bg->setPosition({kSidebarX + kSidebarW / 2.f, kSidebarY + kSidebarH / 2.f});
+    auto bg = uihelp::makeFramedBox(kSidebarW, sidebarH, {76, 40, 16}, {36, 18, 8}, 228, 200, 0.72f, 1.4f);
+    bg->setPosition({kMargin + kSidebarW / 2.f, kMargin + sidebarH / 2.f});
     m_mainLayer->addChild(bg);
 
     // Vertically scrollable sidebar with matching rounded stencil clipping
-    m_sidebarScroll = ScrollLayer::create({kSbScrollW, kSbScrollH}, true, true);
-    m_sidebarScroll->setPosition({kSidebarX + 4.f + kSbScrollW / 2.f, kSidebarY + 4.f + kSbScrollH / 2.f});
-    m_sidebarScroll->setStencil(uihelp::makeScrollStencil(kSbScrollW, kSbScrollH, 0.60f));
+    m_sidebarScroll = ScrollLayer::create({scrollW, scrollH}, true, true);
+    m_sidebarScroll->setPosition({kMargin + 4.f + scrollW / 2.f, kMargin + 4.f + scrollH / 2.f});
+    m_sidebarScroll->setStencil(uihelp::makeScrollStencil(scrollW, scrollH, 0.60f));
     m_sidebarScroll->setStealingTouches(true);
     m_sidebarScroll->setCancelTouchLimit(8.f);
     m_sidebarScroll->enableTouchClipping(true);
@@ -175,220 +172,149 @@ void AchievementsPlusPopup::buildSidebar() {
     m_sidebarMenu->setPosition({0.f, 0.f});
     m_sidebarScroll->m_contentLayer->addChild(m_sidebarMenu);
 
-    // Vanilla GD slidergroove + round gold sliderthumb scrollbar
-    m_sidebarScrollbar = uihelp::makeVanillaScrollbar(
-        m_sidebarScroll,
-        {kSidebarX + kSidebarW - 8.f, kSidebarY + kSidebarH / 2.f},
-        0.42f
-    );
-    m_mainLayer->addChild(m_sidebarScrollbar, 2);
-
-    rebuildSidebarButtons();
+    buildSidebarButtons();
 }
 
-void AchievementsPlusPopup::rebuildSidebarButtons() {
-    if (!m_sidebarScroll || !m_sidebarMenu) return;
-
+void AchievementsPlusPopup::buildSidebarButtons() {
     const auto& cats = achdata::getCategories();
-    constexpr float itemH = 27.5f;
-    constexpr float gap = 3.5f;
-    constexpr float padY = 3.f;
-    float btnW = kSbScrollW - 2.f;
+    float scrollW = m_sidebarScroll->getContentWidth();
+    float scrollH = m_sidebarScroll->getContentHeight();
+    float btnW = scrollW - 4.f;
 
-    float totalH = padY * 2.f + static_cast<float>(cats.size()) * itemH + std::max(0, static_cast<int>(cats.size()) - 1) * gap;
-    float contentH = std::max(kSbScrollH, totalH);
+    float totalH = cats.size() * (m_categoryH + kRowGap) - kRowGap + kRowPad * 2.f;
+    float contentH = std::max(scrollH, totalH);
+    m_sidebarMenu->setContentSize({scrollW, contentH});
+    m_sidebarScroll->m_contentLayer->setContentSize({scrollW, contentH});
 
-    m_sidebarMenu->removeAllChildren();
-    m_sidebarMenu->setContentSize({kSbScrollW, contentH});
-    m_sidebarScroll->m_contentLayer->setContentSize({kSbScrollW, contentH});
+    // Count every category in a single pass
+    std::vector<std::pair<int, int>> counts(cats.size()); // earned, total
+    for (const auto& e : *m_entries) {
+        for (size_t i = 0; i < cats.size(); ++i) {
+            if (cats[i].id != AchievementCategory::All && cats[i].id != e.category) continue;
+            counts[i].second++;
+            if (e.isEarned) counts[i].first++;
+        }
+    }
 
+    m_categoryButtons.clear();
     for (size_t i = 0; i < cats.size(); ++i) {
         const auto& cat = cats[i];
-        bool active = (cat.id == m_selectedCategory);
-
-        int catTotal = 0;
-        int catEarned = 0;
-        for (const auto& e : m_allAchievements) {
-            if (cat.id == AchievementCategory::All || e.category == cat.id) {
-                catTotal++;
-                if (e.isEarned) catEarned++;
-            }
-        }
-        bool completed = (catTotal > 0 && catEarned == catTotal);
-        float ratio = catTotal > 0 ? static_cast<float>(catEarned) / static_cast<float>(catTotal) : 0.f;
+        auto [earned, total] = counts[i];
 
         auto node = CCNode::create();
-        node->setContentSize({btnW, itemH});
-        node->setAnchorPoint({0.5f, 0.5f});
+        node->setContentSize({btnW, m_categoryH});
+        m_categoryButtons.push_back(uihelp::addButtonBg(node, btnW, m_categoryH));
+        m_categoryButtons.back().setSelected(cat.id == m_selectedCategory);
 
-        ccColor3B btnCol = ccc3(122, 68, 30);
-        ccColor3B borderCol = ccc3(52, 26, 10);
-        if (active) {
-            btnCol = ccc3(192, 118, 34);
-            borderCol = ccc3(78, 42, 12);
-        } else if (completed) {
-            btnCol = ccc3(58, 114, 46);
-            borderCol = ccc3(24, 54, 18);
-        }
-
-        auto btnBg = uihelp::makeFramedBox(btnW, itemH, btnCol, borderCol, active ? 255 : 238, 220, 0.43f, 1.2f);
-        btnBg->setPosition({btnW / 2.f, itemH / 2.f});
-        node->addChild(btnBg);
-
-        if (active) {
-            auto indicator = uihelp::makeVerticalPill(3.f, itemH - 10.f, {255, 226, 82}, 255);
-            indicator->setPosition({5.f, itemH / 2.f});
-            node->addChild(indicator);
-        }
-
-        // Category icon
-        auto icon = CCSprite::createWithSpriteFrameName(cat.iconFrame.c_str());
-        if (icon) {
-            float maxSide = 14.5f;
-            float sc = std::min(maxSide / icon->getContentWidth(), maxSide / icon->getContentHeight());
-            icon->setScale(sc);
-            icon->setPosition({14.5f, itemH / 2.f + 1.8f});
-            if (cat.useTint) icon->setColor(cat.tint);
+        if (auto icon = CCSprite::createWithSpriteFrameName(cat.iconFrame.c_str())) {
+            // The path icon has empty space around it, so it needs to be drawn larger
+            const float kIconSide = cat.id == AchievementCategory::Paths ? 21.f : 16.f;
+            icon->setScale(std::min(kIconSide / icon->getContentWidth(), kIconSide / icon->getContentHeight()));
+            icon->setPosition({15.f, m_categoryH / 2.f + 1.f});
             node->addChild(icon);
         }
 
-        // Name
-        auto nameLbl = CCLabelBMFont::create(cat.shortName.c_str(), active ? "goldFont.fnt" : "bigFont.fnt");
-        nameLbl->setAnchorPoint({0.f, 0.5f});
-        nameLbl->limitLabelWidth(btnW - 55.f, active ? 0.32f : 0.23f, 0.14f);
-        nameLbl->setPosition({25.f, itemH / 2.f + 2.2f});
-        node->addChild(nameLbl);
+        auto count = CCLabelBMFont::create(fmt::format("{}/{}", earned, total).c_str(), "bigFont.fnt");
+        count->setAnchorPoint({1.f, 0.5f});
+        count->limitLabelWidth(32.f, 0.23f, 0.14f);
+        count->setPosition({btnW - 7.f, m_categoryH / 2.f + 1.f});
+        if (total > 0 && earned == total) count->setColor({255, 230, 60});
+        node->addChild(count);
 
-        // Count
-        std::string cnt = fmt::format("{}/{}", catEarned, catTotal);
-        auto cntLbl = CCLabelBMFont::create(cnt.c_str(), "chatFont.fnt");
-        cntLbl->setAnchorPoint({1.f, 0.5f});
-        cntLbl->setScale(0.30f);
-        cntLbl->setColor(completed ? ccc3(172, 255, 118) : ccc3(252, 232, 192));
-        cntLbl->setPosition({btnW - 5.f, itemH / 2.f + 2.2f});
-        node->addChild(cntLbl);
-
-        // Rounded mini pill progress bar along bottom edge
-        float barW = btnW - 14.f;
-        ccColor3B barFillCol = completed ? ccc3(132, 242, 68) : ccc3(255, 202, 56);
-        ccColor3B barTroughCol = completed ? ccc3(24, 56, 18) : ccc3(48, 25, 11);
-        ccColor3B barOutCol = completed ? ccc3(14, 34, 10) : ccc3(28, 14, 6);
-        auto bar = uihelp::makePillProgressBar(barW, 3.8f, ratio, barTroughCol, barFillCol, barOutCol);
-        bar->setPosition({7.f, 4.8f});
-        node->addChild(bar);
+        auto name = CCLabelBMFont::create(cat.name.c_str(), "bigFont.fnt");
+        name->setAnchorPoint({0.f, 0.5f});
+        name->limitLabelWidth(btnW - 38.f - count->getScaledContentWidth(), 0.32f, 0.15f);
+        name->setPosition({27.f, m_categoryH / 2.f + 1.f});
+        node->addChild(name);
 
         auto btn = CCMenuItemSpriteExtra::create(
             node,
             this,
             menu_selector(AchievementsPlusPopup::onCategorySelected)
         );
-        btn->setTag(static_cast<int>(cat.id));
-        btn->m_scaleMultiplier = 1.03f;
-        float y = contentH - padY - (static_cast<float>(i) * (itemH + gap)) - itemH / 2.f;
-        btn->setPosition({kSbScrollW / 2.f, y});
+        btn->setTag(static_cast<int>(i));
+        btn->m_scaleMultiplier = 1.05f;
+        float y = contentH - kRowPad - i * (m_categoryH + kRowGap) - m_categoryH / 2.f;
+        btn->setPosition({scrollW / 2.f, y});
         m_sidebarMenu->addChild(btn);
     }
 
-    m_sidebarScroll->scrollToFromTop(m_sidebarScrollOffset);
+    m_sidebarScroll->scrollToTop();
 }
 
 void AchievementsPlusPopup::buildContentArea() {
-    // Search input with softer rounded vanilla corners
-    m_searchInput = TextInput::create(180.f, "Search achievements...", "chatFont.fnt");
-    m_searchInput->setScale(0.92f);
-    if (auto inputBg = m_searchInput->getBGSprite()) {
-        inputBg->setScaleMultiplier(0.62f);
-    }
-    m_searchInput->setPosition({kRightX + 84.f, 227.f});
+    float rightW = m_popupW - kRightX - kMargin;
+    float toolbarY = m_popupH - kHeaderH / 2.f - 1.f;
+    float listH = m_popupH - kHeaderH - kMargin;
+    float scrollW = rightW - 8.f;
+    float scrollH = listH - 8.f;
+
+    // The search box takes what is left between the progress bar and the filters
+    float searchX = kRightX + this->progressWidth() + 6.f;
+    float searchW = m_popupW - kMargin - (3 * kPillW + 2 * kPillGap) - 5.f - searchX;
+    m_searchInput = TextInput::create(searchW, "Search...", "chatFont.fnt");
+    m_searchInput->hideBG();
+    auto searchBg = uihelp::makeRoundedBox(searchW, kPillH, {40, 20, 8}, 150, 0.5f);
+    searchBg->setPosition({searchX + searchW / 2.f, toolbarY});
+    m_mainLayer->addChild(searchBg);
+    m_searchInput->setPosition({searchX + searchW / 2.f, toolbarY});
+    m_searchInput->setCommonFilter(CommonFilter::Any);
     m_searchInput->setCallback([this](const std::string& text) {
         m_searchQuery = text;
         this->applyFilterAndResetScroll();
     });
     m_mainLayer->addChild(m_searchInput);
 
-    // Rounded beveled vanilla GD filter tabs (matching GD Options menu tabs)
-    m_filterMenu = CCMenu::create();
-    m_filterMenu->setPosition({0.f, 0.f});
-    m_filterMenu->setContentSize({kPopupW, kPopupH});
-    m_mainLayer->addChild(m_filterMenu);
-    rebuildFilterPills();
-
-    // Section title & filtered result count row (y = 202.5)
-    m_sectionInfoLabel = CCLabelBMFont::create("", "chatFont.fnt");
-    m_sectionInfoLabel->setScale(0.45f);
-    m_sectionInfoLabel->setAnchorPoint({0.f, 0.5f});
-    m_sectionInfoLabel->setColor({255, 236, 198});
-    m_sectionInfoLabel->setPosition({kRightX + 4.f, 202.5f});
-    m_mainLayer->addChild(m_sectionInfoLabel);
-
-    m_resultCountLabel = CCLabelBMFont::create("", "chatFont.fnt");
-    m_resultCountLabel->setScale(0.40f);
-    m_resultCountLabel->setAnchorPoint({1.f, 0.5f});
-    m_resultCountLabel->setColor({244, 212, 148});
-    m_resultCountLabel->setPosition({kRightX + kRightW - 5.f, 202.5f});
-    m_mainLayer->addChild(m_resultCountLabel);
+    buildFilterButtons();
 
     // Softly rounded dark-brown cards well with outer rim
-    auto listBg = uihelp::makeFramedBox(kRightW, kListH, {76, 40, 16}, {36, 18, 8}, 228, 200, 0.72f, 1.4f);
-    listBg->setPosition({kRightX + kRightW / 2.f, kListY + kListH / 2.f});
+    auto listBg = uihelp::makeFramedBox(rightW, listH, {76, 40, 16}, {36, 18, 8}, 228, 200, 0.72f, 1.4f);
+    listBg->setPosition({kRightX + rightW / 2.f, kMargin + listH / 2.f});
     m_mainLayer->addChild(listBg);
 
     // Virtualized vertical ScrollLayer with matching rounded stencil clipping
-    m_cardsScroll = ScrollLayer::create({kListScrollW, kListScrollH}, true, true);
-    m_cardsScroll->setPosition({kRightX + 4.f + kListScrollW / 2.f, kListY + 4.f + kListScrollH / 2.f});
-    m_cardsScroll->setStencil(uihelp::makeScrollStencil(kListScrollW, kListScrollH, 0.60f));
+    m_cardsScroll = ScrollLayer::create({scrollW, scrollH}, true, true);
+    m_cardsScroll->setPosition({kRightX + 4.f + scrollW / 2.f, kMargin + 4.f + scrollH / 2.f});
+    m_cardsScroll->setStencil(uihelp::makeScrollStencil(scrollW, scrollH, 0.60f));
     m_cardsScroll->setStealingTouches(true);
     m_cardsScroll->setCancelTouchLimit(8.f);
     m_cardsScroll->enableTouchClipping(true);
     m_cardsScroll->enableScrollClipping(true);
     m_mainLayer->addChild(m_cardsScroll, 1);
 
-    // Vanilla GD slidergroove + round gold sliderthumb scrollbar
-    m_cardsScrollbar = uihelp::makeVanillaScrollbar(
-        m_cardsScroll,
-        {kRightX + kRightW - 8.f, kListY + kListH / 2.f},
-        0.50f
-    );
-    m_mainLayer->addChild(m_cardsScrollbar, 2);
-
     applyFilterAndResetScroll();
 }
 
-void AchievementsPlusPopup::rebuildFilterPills() {
-    if (!m_filterMenu) return;
-    m_filterMenu->removeAllChildren();
+void AchievementsPlusPopup::buildFilterButtons() {
+    static constexpr std::array<char const*, 3> kLabels = {"All", "Done", "Left"};
 
-    struct Pill {
-        StatusFilter filter;
-        const char* label;
-        const char* activeTexture;
-    };
-    static const Pill kPills[] = {
-        {StatusFilter::All, "All", "GJ_button_02.png"},      // Cyan (matches active GD Options tab)
-        {StatusFilter::Earned, "Done", "GJ_button_01.png"},  // Green
-        {StatusFilter::Locked, "Left", "GJ_button_06.png"},  // Red
-    };
+    auto menu = CCMenu::create();
+    menu->setPosition({0.f, 0.f});
+    menu->setContentSize({m_popupW, m_popupH});
+    m_mainLayer->addChild(menu);
 
-    float pillW = 41.f;
-    float gap = 4.f;
-    float startX = kRightX + kRightW - (3 * pillW + 2 * gap) + pillW / 2.f;
-    float y = 227.f;
+    float startX = m_popupW - kMargin - (3 * kPillW + 2 * kPillGap) + kPillW / 2.f;
+    float y = m_popupH - kHeaderH / 2.f - 1.f;
 
     for (int i = 0; i < 3; ++i) {
-        bool active = (m_statusFilter == kPills[i].filter);
-        const char* tex = active ? kPills[i].activeTexture : "GJ_button_05.png";
-        const char* font = active ? "goldFont.fnt" : "bigFont.fnt";
-        float fontScale = active ? 0.42f : 0.30f;
+        auto node = CCNode::create();
+        node->setContentSize({kPillW, kPillH});
+        m_filterButtons[i] = uihelp::addButtonBg(node, kPillW, kPillH);
+        m_filterButtons[i].setSelected(static_cast<int>(m_statusFilter) == i);
 
-        auto spr = ButtonSprite::create(kPills[i].label, static_cast<int>(pillW), true, font, tex, 21.f, fontScale);
+        auto label = CCLabelBMFont::create(kLabels[i], "bigFont.fnt");
+        label->limitLabelWidth(kPillW - 10.f, 0.45f, 0.2f);
+        label->setPosition({kPillW / 2.f, kPillH / 2.f + 1.f});
+        node->addChild(label);
+
         auto btn = CCMenuItemSpriteExtra::create(
-            spr,
+            node,
             this,
             menu_selector(AchievementsPlusPopup::onFilterSelected)
         );
-        btn->setTag(static_cast<int>(kPills[i].filter));
-        btn->setPosition({startX + i * (pillW + gap), y});
-        m_filterMenu->addChild(btn);
+        btn->setTag(i);
+        btn->setPosition({startX + i * (kPillW + kPillGap), y});
+        menu->addChild(btn);
     }
 }
 
@@ -399,30 +325,20 @@ void AchievementsPlusPopup::applyFilterAndResetScroll() {
     m_curCompact = Mod::get()->getSettingValue<bool>("compact-grid");
     m_curShowStatProgress = Mod::get()->getSettingValue<bool>("show-stat-progress");
     m_curUsePlayerColors = Mod::get()->getSettingValue<bool>("use-player-colors");
-    m_curShowCategoryTag = (m_selectedCategory == AchievementCategory::All);
+
+    float listW = m_cardsScroll->getContentWidth();
+    float listH = m_cardsScroll->getContentHeight();
 
     std::string q = achdata::toLowerASCII(m_searchQuery);
 
     m_filtered.clear();
-    m_filtered.reserve(m_allAchievements.size());
+    m_filtered.reserve(m_entries->size());
 
-    int catDone = 0;
-    int catTotal = 0;
-
-    for (const auto& e : m_allAchievements) {
-        if (m_selectedCategory != AchievementCategory::All && e.category != m_selectedCategory) {
-            continue;
-        }
-        catTotal++;
-        if (e.isEarned) catDone++;
-
+    for (const auto& e : *m_entries) {
+        if (m_selectedCategory != AchievementCategory::All && e.category != m_selectedCategory) continue;
         if (m_statusFilter == StatusFilter::Earned && !e.isEarned) continue;
         if (m_statusFilter == StatusFilter::Locked && e.isEarned) continue;
-
-        if (!q.empty()) {
-            std::string hay = achdata::toLowerASCII(e.title + " " + e.description + " " + e.achievedDescription + " " + e.key);
-            if (hay.find(q) == std::string::npos) continue;
-        }
+        if (!q.empty() && e.searchText.find(q) == std::string::npos) continue;
         m_filtered.push_back(&e);
     }
 
@@ -430,19 +346,6 @@ void AchievementsPlusPopup::applyFilterAndResetScroll() {
         std::stable_sort(m_filtered.begin(), m_filtered.end(), [](const AchievementEntry* a, const AchievementEntry* b) {
             return (!a->isEarned && b->isEarned);
         });
-    }
-
-    if (m_sectionInfoLabel) {
-        const auto& meta = achdata::getCategoryMeta(m_selectedCategory);
-        std::string info = fmt::format("{}  ({}/{})", meta.name, catDone, catTotal);
-        m_sectionInfoLabel->setString(info.c_str());
-    }
-
-    if (m_resultCountLabel) {
-        std::string countStr = (m_filtered.size() == 1)
-            ? "1 shown"
-            : fmt::format("{} shown", m_filtered.size());
-        m_resultCountLabel->setString(countStr.c_str());
     }
 
     // Clear previously instantiated virtualized cards
@@ -454,31 +357,32 @@ void AchievementsPlusPopup::applyFilterAndResetScroll() {
     // Compute layout metrics for the virtualized grid/list
     m_curCols = m_curCompact ? 2 : 1;
     m_curPadX = 2.f;
-    m_curPadY = 3.f;
+    m_curPadY = kRowPad;
     m_curGapX = 4.f;
-    m_curGapY = m_curCompact ? 4.f : 4.f;
-    m_curCardW = (kListScrollW - m_curPadX * 2.f - m_curGapX * (m_curCols - 1)) / static_cast<float>(m_curCols);
-    m_curCardH = m_curCompact ? 53.f : 44.f;
+    m_curGapY = kRowGap;
+    m_curCardW = (listW - m_curPadX * 2.f - m_curGapX * (m_curCols - 1)) / static_cast<float>(m_curCols);
+    m_curCardScale = m_curCompact ? kCompactCardScale : kCardScale;
+    m_curCardH = m_curCompact ? 47.f * m_curCardScale : m_rowH;
     m_curTotalRows = (static_cast<int>(m_filtered.size()) + m_curCols - 1) / m_curCols;
 
     if (m_filtered.empty()) {
-        m_curContentH = kListScrollH;
-        m_cardsScroll->m_contentLayer->setContentSize({kListScrollW, kListScrollH});
+        m_curContentH = listH;
+        m_cardsScroll->m_contentLayer->setContentSize({listW, listH});
         m_cardsScroll->scrollToTop();
         m_lastScrollFromTop = m_cardsScroll->getScrollFromTop();
 
         auto emptyLbl = CCLabelBMFont::create("No achievements match your filter.", "bigFont.fnt");
-        emptyLbl->setScale(0.32f);
+        emptyLbl->limitLabelWidth(listW - 20.f, 0.4f, 0.2f);
         emptyLbl->setColor({245, 222, 180});
-        emptyLbl->setPosition({kListScrollW / 2.f, kListScrollH / 2.f});
+        emptyLbl->setPosition({listW / 2.f, listH / 2.f});
         m_cardsScroll->m_contentLayer->addChild(emptyLbl);
         return;
     }
 
     float rawH = m_curPadY * 2.f + m_curTotalRows * m_curCardH + std::max(0, m_curTotalRows - 1) * m_curGapY;
-    m_curContentH = std::max(kListScrollH, rawH);
+    m_curContentH = std::max(listH, rawH);
 
-    m_cardsScroll->m_contentLayer->setContentSize({kListScrollW, m_curContentH});
+    m_cardsScroll->m_contentLayer->setContentSize({listW, m_curContentH});
     m_cardsScroll->scrollToTop();
     m_lastScrollFromTop = m_cardsScroll->getScrollFromTop();
 
@@ -495,7 +399,7 @@ void AchievementsPlusPopup::updateVisibleCards(bool force) {
     int firstRow = std::max(0, static_cast<int>(std::floor((scrollFromTop - m_curPadY) / rowStride)) - 1);
     int lastRow = std::min(
         m_curTotalRows - 1,
-        static_cast<int>(std::floor((scrollFromTop + kListScrollH - m_curPadY) / rowStride)) + 1
+        static_cast<int>(std::floor((scrollFromTop + m_cardsScroll->getContentHeight() - m_curPadY) / rowStride)) + 1
     );
 
     int firstIdx = firstRow * m_curCols;
@@ -521,10 +425,9 @@ void AchievementsPlusPopup::updateVisibleCards(bool force) {
 
         auto card = AchievementCard::create(
             *m_filtered[i],
-            m_curCardW,
-            m_curCardH,
+            m_curCardW / m_curCardScale,
+            m_curCardH / m_curCardScale,
             m_curCompact,
-            m_curShowCategoryTag,
             m_curShowStatProgress,
             m_curUsePlayerColors,
             m_cardsScroll
@@ -535,10 +438,18 @@ void AchievementsPlusPopup::updateVisibleCards(bool force) {
         int c = i % m_curCols;
         float x = m_curPadX + c * (m_curCardW + m_curGapX);
         float y = m_curContentH - m_curPadY - (r + 1) * m_curCardH - r * m_curGapY;
-        card->setPosition({x, y});
+        card->setScale(m_curCardScale);
 
-        m_cardsScroll->m_contentLayer->addChild(card);
-        m_activeCards.emplace(i, card);
+        // Geode's scroll list decides what to hide using each child's position and
+        // scale, and gets it wrong for scaled children. So the list holds an
+        // unscaled slot, and the scaled card sits inside it.
+        auto slot = CCNode::create();
+        slot->setContentSize({m_curCardW, m_curCardH});
+        slot->setPosition({x, y});
+        slot->addChild(card);
+
+        m_cardsScroll->m_contentLayer->addChild(slot);
+        m_activeCards.emplace(i, slot);
     }
 
     m_visibleStartIdx = firstIdx;
@@ -546,26 +457,24 @@ void AchievementsPlusPopup::updateVisibleCards(bool force) {
 }
 
 void AchievementsPlusPopup::onCategorySelected(CCObject* sender) {
-    auto cat = static_cast<AchievementCategory>(sender->getTag());
-    if (m_selectedCategory == cat) return;
-    if (m_sidebarScroll) {
-        m_sidebarScrollOffset = m_sidebarScroll->getScrollFromTop();
+    const auto& cats = achdata::getCategories();
+    int index = sender->getTag();
+    if (index < 0 || index >= static_cast<int>(cats.size()) || cats[index].id == m_selectedCategory) return;
+
+    m_selectedCategory = cats[index].id;
+    for (size_t i = 0; i < m_categoryButtons.size(); ++i) {
+        m_categoryButtons[i].setSelected(static_cast<int>(i) == index);
     }
-    m_selectedCategory = cat;
-    rebuildSidebarButtons();
     applyFilterAndResetScroll();
 }
 
 void AchievementsPlusPopup::onFilterSelected(CCObject* sender) {
     auto filter = static_cast<StatusFilter>(sender->getTag());
     if (m_statusFilter == filter) return;
-    m_statusFilter = filter;
-    rebuildFilterPills();
-    applyFilterAndResetScroll();
-}
 
-void AchievementsPlusPopup::onOpenVanilla(CCObject* sender) {
-    if (auto page = AchievementsLayer::create()) {
-        page->showLayer(false);
+    m_statusFilter = filter;
+    for (int i = 0; i < 3; ++i) {
+        m_filterButtons[i].setSelected(sender->getTag() == i);
     }
+    applyFilterAndResetScroll();
 }

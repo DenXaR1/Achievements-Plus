@@ -1,55 +1,32 @@
-# Achievements Plus (Geode 6.1.0 / GD 2.2091)
+# Achievements Plus
 
-Полностью обновлённое меню достижений для Geometry Dash **2.2091** на базе **Geode 6.1.0**.
+A cleaner achievements menu for Geometry Dash, made by [**DenXaR**](https://github.com/DenXaR1).
 
-## Что внутри
+## What you get
 
-- **Двухпанельный дашборд** вместо одного длинного списка:
-  - Слева — прокручиваемая панель из **12 категорий** (`All`, `Main Levels`, `The Tower`, `Spinoffs`, `Demons & Insanes`, `Online Levels`, `Collectibles`, `Gameplay Stats`, `Shards of Power`, `Paths of Power`, `Social & Creator`, `Secrets & Vaults`) с иконками, счётчиком `получено / всего` и мини-прогрессбаром.
-  - Справа — карточки достижений в `ScrollLayer` (обычный список или компактная сетка в 2 колонки).
-- **Настоящие иконки наград** через `GJItemIcon` (куб, корабль, шар, НЛО, волна, робот, паук, свинг, джетпак, цвета, след, эффект смерти или секретная монета для `rewardID = -1`). При нажатии на иконку открывается стандартное окно `ItemInfoPopup`.
-- **Живой поиск** по названию, описанию и ключу (`TextInput`).
-- **Фильтры статуса**: `All` / `Done` / `Left`.
-- **Прогресс-бары по статистике** для всех числовых достижений (звёзды, луны, алмазы, монеты, демоны, инсейны, прыжки, попытки, дейли, мап-паки, гаунтлеты, листы, лайки, оценки сложности, осколки, пути силы и уничтоженные игроки).
-- **База всех 572 достижений 2.2091** (`resources/achievements.json`) + автоматическое подмешивание любых новых ачивок из `AchievementManager::sharedState()->m_allAchievements`.
-- **Кнопка `Vanilla`** в правом верхнем углу для быстрого открытия оригинального меню игры.
-- **Настройки мода** (`mod.json`): цвета игрока, компактная сетка, отображение прогресса, сначала невыполненные, подсказки к секретам (коды хранилищ), замена ванильного меню.
+- **Categories**, so you don't have to scroll through one long list
+- **Search** by name or description
+- **All / Done / Left** buttons to see what you still need
+- **Progress bars** that show how close you are
+- **Reward icons**: tap one to take a closer look
 
-> Интерфейс внутри игры оставлен на английском, так как стандартные шрифты Geometry Dash (`bigFont.fnt`, `goldFont.fnt`, `chatFont.fnt`) не содержат кириллических символов.
+## How to install
 
-## Как собрать `.geode`
+You need Geometry Dash **2.2091** and **Geode 6.1.0** or newer.
 
-### Вариант 1: Локально (Geode CLI + SDK 6.1.0)
-Убедитесь, что установлены CMake, компилятор (MSVC на Windows / NDK на Android / Xcode на macOS), [Geode CLI](https://github.com/geode-sdk/cli) и задана переменная окружения `GEODE_SDK`, указывающая на SDK **6.1.0**.
+1. Download the `.geode` file.
+2. Put it in your Geode `mods` folder.
+3. Restart the game.
+4. Tap the **Achievements** button on the main menu.
 
-```bash
-cd achievements-plus
-geode build
-```
+To get the normal menu back, turn the mod off in Geode.
 
-Готовый файл `custom.achievements_plus.geode` появится в папке `build/`. Скопируйте его в `geode/mods/` и перезапустите игру.
+## Settings
 
-### Вариант 2: Автоматически через GitHub Actions
-В проекте уже есть готовый `.github/workflows/multi-platform.yml`:
-1. Загрузите содержимое архива в новый репозиторий на GitHub.
-2. Перейдите во вкладку **Actions** — сборка автоматически запустится для **Windows, macOS, iOS, Android32 и Android64**.
-3. Скачайте объединённый `.geode` файл из артефакта **Build Output**.
-
-## Структура проекта
-
-```text
-achievements-plus/
-├── .github/workflows/multi-platform.yml
-├── resources/achievements.json
-├── src/
-│   ├── main.cpp
-│   ├── AchievementData.hpp / .cpp
-│   ├── AchievementCard.hpp / .cpp
-│   └── AchievementsPlusPopup.hpp / .cpp
-├── CMakeLists.txt
-├── mod.json
-├── logo.png
-├── about.md
-├── changelog.md
-└── README.md
-```
+| Setting | What it does |
+| --- | --- |
+| Use My Colors | Shows unlocked rewards in your icon colors |
+| Two Columns | Fits more achievements on screen |
+| Show Progress | Shows numbers like 185 / 200 |
+| Unfinished First | Puts the ones you still need at the top |
+| Show Secret Hints | Tells you how to get secrets (spoilers!) |

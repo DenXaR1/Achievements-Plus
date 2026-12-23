@@ -9,23 +9,25 @@ enum class AchievementCategory {
     MainLevels,
     Tower,
     Spinoffs,
-    DemonsInsanes,
+    Demons,
+    Insanes,
     OnlineLevels,
-    Collectibles,
-    Gameplay,
+    PacksLists,
+    StarsMoons,
+    CoinsDiamonds,
     Shards,
     Paths,
-    SocialCreator,
-    SecretsVaults
+    Stats,
+    Creator,
+    Community,
+    SecretsVaults,
+    Extras
 };
 
 struct CategoryMeta {
     AchievementCategory id;
     std::string name;
-    std::string shortName;
     std::string iconFrame;
-    bool useTint = false;
-    cocos2d::ccColor3B tint = {255, 255, 255};
 };
 
 struct AchievementEntry {
@@ -35,6 +37,7 @@ struct AchievementEntry {
     std::string title;
     std::string description;
     std::string achievedDescription;
+    std::string searchText; // lowercased once so typing in the search box stays fast
     std::string rewardRaw;
     std::string rewardTypeStr;
     UnlockType unlockType = UnlockType::GJItem;
@@ -50,7 +53,6 @@ struct AchievementEntry {
 
 namespace achdata {
     const std::vector<CategoryMeta>& getCategories();
-    const CategoryMeta& getCategoryMeta(AchievementCategory cat);
     AchievementCategory classifyAchievement(const std::string& key, const std::string& id);
     UnlockType parseUnlockType(const std::string& typeStr);
     std::string getStatKeyForAchievement(const std::string& key, bool& outIsFollowedCreators);
