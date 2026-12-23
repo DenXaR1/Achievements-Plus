@@ -8,8 +8,6 @@
 #include "AchievementData.hpp"
 #include "UIHelpers.hpp"
 
-class AchievementCard;
-
 enum class StatusFilter {
     All = 0,
     Earned = 1,
@@ -20,7 +18,7 @@ class AchievementsPlusPopup : public geode::Popup {
 protected:
     std::vector<AchievementEntry>* m_entries = nullptr; // shared cache, not copied
     std::vector<const AchievementEntry*> m_filtered;
-    std::unordered_map<int, AchievementCard*> m_activeCards;
+    std::unordered_map<int, cocos2d::CCNode*> m_activeCards;
 
     AchievementCategory m_selectedCategory = AchievementCategory::All;
     StatusFilter m_statusFilter = StatusFilter::All;

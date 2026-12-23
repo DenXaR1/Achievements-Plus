@@ -8,9 +8,9 @@
 	},
 	"id": "denxar.achievements_plus",
 	"name": "Achievements Plus",
-	"version": "v1.4.0",
+	"version": "v1.5.0",
 	"developer": "DenXaR",
-	"description": "Refreshed achievements menu with categories, real reward icons, live search, filters, and progress tracking.",
+	"description": "A cleaner achievements menu with categories, search and progress bars.",
 	"resources": {
 		"files": [
 			"resources/achievements.json"
@@ -37,48 +37,48 @@
 	},
 	"settings": {
 		"visual-header": {
-			"name": "Appearance",
+			"name": "Look",
 			"type": "title",
-			"description": "Visual options for the refreshed achievements menu."
+			"description": "How the menu looks."
 		},
 		"use-player-colors": {
-			"name": "Use Player Colors",
-			"description": "Color unlocked reward icons using your active player colors.",
+			"name": "Use My Colors",
+			"description": "Show unlocked rewards in your icon colors.",
 			"type": "bool",
 			"default": true
 		},
 		"compact-grid": {
-			"name": "Compact 2-Column Grid",
-			"description": "Display achievement cards in a compact two-column grid instead of wide single-column cards.",
+			"name": "Two Columns",
+			"description": "Show achievements side by side to fit more on screen.",
 			"type": "bool",
 			"default": false
 		},
 		"show-stat-progress": {
-			"name": "Show Stat Progress",
-			"description": "Show live current / target counters and mini progress bars on milestone achievements.",
+			"name": "Show Progress",
+			"description": "Show how close you are, like 185 / 200.",
 			"type": "bool",
 			"default": true
 		},
 		"behavior-header": {
-			"name": "Behavior",
+			"name": "Options",
 			"type": "title",
-			"description": "Sorting, filtering, and integration options."
+			"description": "How the menu works."
 		},
 		"uncompleted-first": {
-			"name": "Uncompleted First",
-			"description": "Show uncompleted achievements above completed ones inside each category.",
+			"name": "Unfinished First",
+			"description": "Show the achievements you still need at the top.",
 			"type": "bool",
 			"default": true
 		},
 		"show-secret-hints": {
-			"name": "Reveal Secret Hints",
-			"description": "Show descriptive hints (such as vault codes) on secret achievements.",
+			"name": "Show Secret Hints",
+			"description": "Show how to get secret achievements. Contains spoilers!",
 			"type": "bool",
 			"default": false
 		},
 		"replace-vanilla": {
-			"name": "Replace Vanilla Menu",
-			"description": "Open Achievements Plus directly when pressing the Achievements button on the main menu.",
+			"name": "Use This Menu",
+			"description": "Open this menu instead of the normal one when you tap Achievements.",
 			"type": "bool",
 			"default": true
 		}

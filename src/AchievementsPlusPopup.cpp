@@ -50,7 +50,7 @@ AchievementsPlusPopup* AchievementsPlusPopup::create() {
 bool AchievementsPlusPopup::init() {
     // Fill as much of the screen as possible
     auto winSize = CCDirector::sharedDirector()->getWinSize();
-    m_popupW = std::clamp(winSize.width - 16.f, 460.f, 610.f);
+    m_popupW = std::min(winSize.width - 8.f, 610.f);
     m_popupH = std::min(winSize.height - 6.f, 314.f);
     if (!Popup::init(m_popupW, m_popupH)) return false;
 
@@ -419,10 +419,17 @@ void AchievementsPlusPopup::updateVisibleCards(bool force) {
         float x = m_curPadX + c * (m_curCardW + m_curGapX);
         float y = m_curContentH - m_curPadY - (r + 1) * m_curCardH - r * m_curGapY;
         card->setScale(m_curCardScale);
-        card->setPosition({x, y});
 
-        m_cardsScroll->m_contentLayer->addChild(card);
-        m_activeCards.emplace(i, card);
+        // Geode's scroll list decides what to hide using each child's position and
+        // scale, and gets it wrong for scaled children. So the list holds an
+        // unscaled slot, and the scaled card sits inside it.
+        auto slot = CCNode::create();
+        slot->setContentSize({m_curCardW, m_curCardH});
+        slot->setPosition({x, y});
+        slot->addChild(card);
+
+        m_cardsScroll->m_contentLayer->addChild(slot);
+        m_activeCards.emplace(i, slot);
     }
 
     m_visibleStartIdx = firstIdx;
@@ -453,7 +460,8 @@ void AchievementsPlusPopup::onFilterSelected(CCObject* sender) {
 }
 
 void AchievementsPlusPopup::onOpenVanilla(CCObject* sender) {
-    if (auto page = AchievementsLayer::create()) {
-        page->showLayer(false);
-    }
+    auto page = AchievementsLayer::create();
+    if (!page) return;
+    this->onClose(nullptr);
+    page->showLayer(false);
 }
