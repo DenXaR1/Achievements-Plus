@@ -12,12 +12,13 @@ namespace {
     constexpr float kHeaderH = 44.f;
     constexpr float kSidebarW = 150.f;
     constexpr float kRightX = kMargin + kSidebarW + 8.f;
-    constexpr float kCategoryH = 32.f;
-    constexpr float kCategoryGap = 4.f;
+    constexpr float kRowPad = 2.f;
+    constexpr float kRowGap = 3.f;
+    constexpr float kTargetRowH = 41.5f;
     constexpr float kCardScale = 1.22f;
     constexpr float kCompactCardScale = 1.1f;
     constexpr float kPillW = 52.f;
-    constexpr float kPillH = 28.f;
+    constexpr float kPillH = 27.f;
     constexpr float kPillGap = 4.f;
 
     // Cache the parsed JSON dataset across opens so opening/closing is instant
@@ -65,6 +66,12 @@ bool AchievementsPlusPopup::init() {
         m_closeBtn->setPosition(m_closeBtn->getParent()->convertToNodeSpace(world));
     }
 
+    // Fit a whole number of rows so nothing is cut in half before you scroll
+    float rowsSpace = m_popupH - kHeaderH - 36.f - kMargin - 8.f - kRowPad * 2.f;
+    float rows = std::max(1.f, std::round((rowsSpace + kRowGap) / (kTargetRowH + kRowGap)));
+    m_rowH = (rowsSpace - (rows - 1.f) * kRowGap) / rows;
+
+    buildDecorations();
     buildHeader();
     buildSidebar();
     buildContentArea();
@@ -116,8 +123,33 @@ void AchievementsPlusPopup::buildHeader() {
     m_mainLayer->addChild(progLbl, 3);
 }
 
+void AchievementsPlusPopup::buildDecorations() {
+    // Golden corner pieces, like the game's own reward windows
+    for (int i = 0; i < 4; ++i) {
+        auto corner = CCSprite::createWithSpriteFrameName("rewardCorner_001.png");
+        if (!corner) break;
+        bool right = (i % 2) == 1;
+        bool top = i >= 2;
+        corner->setAnchorPoint({right ? 1.f : 0.f, top ? 1.f : 0.f});
+        corner->setPosition({right ? m_popupW : 0.f, top ? m_popupH : 0.f});
+        corner->setFlipX(right);
+        corner->setFlipY(top);
+        corner->setScale(0.5f);
+        m_mainLayer->addChild(corner, 5);
+    }
+    // The close button stays above the top-left corner
+    if (m_closeBtn && m_closeBtn->getParent()) {
+        m_closeBtn->getParent()->setZOrder(10);
+    }
+
+    auto heading = CCLabelBMFont::create("Categories", "goldFont.fnt");
+    heading->limitLabelWidth(kSidebarW - 20.f, 0.65f, 0.3f);
+    heading->setPosition({kMargin + kSidebarW / 2.f, m_popupH - kHeaderH - 18.f});
+    m_mainLayer->addChild(heading);
+}
+
 void AchievementsPlusPopup::buildSidebar() {
-    float sidebarH = m_popupH - kHeaderH - kMargin - 4.f;
+    float sidebarH = m_popupH - kHeaderH - 36.f - kMargin;
     float scrollW = kSidebarW - 8.f;
     float scrollH = sidebarH - 8.f;
 
@@ -149,7 +181,7 @@ void AchievementsPlusPopup::buildSidebarButtons() {
     float scrollH = m_sidebarScroll->getContentHeight();
     float btnW = scrollW - 4.f;
 
-    float totalH = cats.size() * (kCategoryH + kCategoryGap) + kCategoryGap;
+    float totalH = cats.size() * (m_rowH + kRowGap) - kRowGap + kRowPad * 2.f;
     float contentH = std::max(scrollH, totalH);
     m_sidebarMenu->setContentSize({scrollW, contentH});
     m_sidebarScroll->m_contentLayer->setContentSize({scrollW, contentH});
@@ -170,29 +202,29 @@ void AchievementsPlusPopup::buildSidebarButtons() {
         auto [earned, total] = counts[i];
 
         auto node = CCNode::create();
-        node->setContentSize({btnW, kCategoryH});
-        m_categoryButtons.push_back(uihelp::addButtonBg(node, btnW, kCategoryH));
+        node->setContentSize({btnW, m_rowH});
+        m_categoryButtons.push_back(uihelp::addButtonBg(node, btnW, m_rowH));
         m_categoryButtons.back().setSelected(cat.id == m_selectedCategory);
 
         if (auto icon = CCSprite::createWithSpriteFrameName(cat.iconFrame.c_str())) {
             // The path icon has empty space around it, so it needs to be drawn larger
-            const float kIconSide = cat.id == AchievementCategory::Paths ? 27.f : 20.f;
+            const float kIconSide = cat.id == AchievementCategory::Paths ? 30.f : 23.f;
             icon->setScale(std::min(kIconSide / icon->getContentWidth(), kIconSide / icon->getContentHeight()));
-            icon->setPosition({18.f, kCategoryH / 2.f + 1.f});
+            icon->setPosition({19.f, m_rowH / 2.f + 1.f});
             node->addChild(icon);
         }
 
         auto count = CCLabelBMFont::create(fmt::format("{}/{}", earned, total).c_str(), "bigFont.fnt");
         count->setAnchorPoint({1.f, 0.5f});
         count->limitLabelWidth(34.f, 0.26f, 0.15f);
-        count->setPosition({btnW - 7.f, kCategoryH / 2.f + 1.f});
+        count->setPosition({btnW - 7.f, m_rowH / 2.f + 1.f});
         if (total > 0 && earned == total) count->setColor({255, 230, 60});
         node->addChild(count);
 
         auto name = CCLabelBMFont::create(cat.shortName.c_str(), "bigFont.fnt");
         name->setAnchorPoint({0.f, 0.5f});
-        name->limitLabelWidth(btnW - 42.f - count->getScaledContentWidth(), 0.38f, 0.15f);
-        name->setPosition({32.f, kCategoryH / 2.f + 1.f});
+        name->limitLabelWidth(btnW - 44.f - count->getScaledContentWidth(), 0.38f, 0.15f);
+        name->setPosition({34.f, m_rowH / 2.f + 1.f});
         node->addChild(name);
 
         auto btn = CCMenuItemSpriteExtra::create(
@@ -202,7 +234,7 @@ void AchievementsPlusPopup::buildSidebarButtons() {
         );
         btn->setTag(static_cast<int>(i));
         btn->m_scaleMultiplier = 1.05f;
-        float y = contentH - kCategoryGap - i * (kCategoryH + kCategoryGap) - kCategoryH / 2.f;
+        float y = contentH - kRowPad - i * (m_rowH + kRowGap) - m_rowH / 2.f;
         btn->setPosition({scrollW / 2.f, y});
         m_sidebarMenu->addChild(btn);
     }
@@ -213,16 +245,17 @@ void AchievementsPlusPopup::buildSidebarButtons() {
 void AchievementsPlusPopup::buildContentArea() {
     float rightW = m_popupW - kRightX - kMargin;
     float toolbarY = m_popupH - kHeaderH - 18.f;
-    float listH = toolbarY - 20.f - kMargin;
+    float listH = m_popupH - kHeaderH - 36.f - kMargin;
     float scrollW = rightW - 8.f;
     float scrollH = listH - 8.f;
 
     // The search box takes whatever the filter tabs leave free
     float searchW = rightW - (3 * kPillW + 2 * kPillGap) - 6.f;
     m_searchInput = TextInput::create(searchW, "Search...", "chatFont.fnt");
-    if (auto inputBg = m_searchInput->getBGSprite()) {
-        inputBg->setScaleMultiplier(0.62f);
-    }
+    m_searchInput->hideBG();
+    auto searchBg = uihelp::makeRoundedBox(searchW, kPillH, {40, 20, 8}, 150, 0.5f);
+    searchBg->setPosition({kRightX + searchW / 2.f, toolbarY});
+    m_mainLayer->addChild(searchBg);
     m_searchInput->setPosition({kRightX + searchW / 2.f, toolbarY});
     m_searchInput->setCommonFilter(CommonFilter::Any);
     m_searchInput->setCallback([this](const std::string& text) {
@@ -323,12 +356,12 @@ void AchievementsPlusPopup::applyFilterAndResetScroll() {
     // Compute layout metrics for the virtualized grid/list
     m_curCols = m_curCompact ? 2 : 1;
     m_curPadX = 2.f;
-    m_curPadY = 3.f;
+    m_curPadY = kRowPad;
     m_curGapX = 4.f;
-    m_curGapY = 3.f;
+    m_curGapY = kRowGap;
     m_curCardW = (listW - m_curPadX * 2.f - m_curGapX * (m_curCols - 1)) / static_cast<float>(m_curCols);
     m_curCardScale = m_curCompact ? kCompactCardScale : kCardScale;
-    m_curCardH = (m_curCompact ? 47.f : 34.f) * m_curCardScale;
+    m_curCardH = m_curCompact ? 47.f * m_curCardScale : m_rowH;
     m_curTotalRows = (static_cast<int>(m_filtered.size()) + m_curCols - 1) / m_curCols;
 
     if (m_filtered.empty()) {

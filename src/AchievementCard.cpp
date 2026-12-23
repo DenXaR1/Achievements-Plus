@@ -190,7 +190,7 @@ bool AchievementCard::init(
             this->addChild(bar);
         }
     } else {
-        // Wide single-column row (34 units tall)
+        // Wide single-column row (about 35 units tall)
         float textLeft = 50.f;
         float rightPad = m_entry.isEarned ? 22.f : 11.f;
         float maxTextW = width - textLeft - rightPad;
