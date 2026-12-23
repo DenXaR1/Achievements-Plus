@@ -27,7 +27,6 @@ enum class AchievementCategory {
 struct CategoryMeta {
     AchievementCategory id;
     std::string name;
-    std::string shortName;
     std::string iconFrame;
 };
 
@@ -54,7 +53,6 @@ struct AchievementEntry {
 
 namespace achdata {
     const std::vector<CategoryMeta>& getCategories();
-    const CategoryMeta& getCategoryMeta(AchievementCategory cat);
     AchievementCategory classifyAchievement(const std::string& key, const std::string& id);
     UnlockType parseUnlockType(const std::string& typeStr);
     std::string getStatKeyForAchievement(const std::string& key, bool& outIsFollowedCreators);

@@ -81,33 +81,25 @@ namespace achdata {
 
 const std::vector<CategoryMeta>& getCategories() {
     static const std::vector<CategoryMeta> kCategories = {
-        {AchievementCategory::All, "All Achievements", "All", "GJ_achBtn_001.png"},
-        {AchievementCategory::MainLevels, "Main Levels", "Main Levels", "GJ_playBtn2_001.png"},
-        {AchievementCategory::Tower, "The Tower", "The Tower", "GJ_lock_open_001.png"},
-        {AchievementCategory::Spinoffs, "Spinoffs", "Spinoffs", "GJ_playBtn_001.png"},
-        {AchievementCategory::Demons, "Demon Levels", "Demons", "diffIcon_06_btn_001.png"},
-        {AchievementCategory::Insanes, "Insane Levels", "Insanes", "diffIcon_05_btn_001.png"},
-        {AchievementCategory::OnlineLevels, "Online & Daily Levels", "Online", "GJ_searchBtn_001.png"},
-        {AchievementCategory::PacksLists, "Map Packs, Gauntlets & Lists", "Packs", "GJ_mapPacksBtn_001.png"},
-        {AchievementCategory::StarsMoons, "Stars & Moons", "Stars", "GJ_starsIcon_001.png"},
-        {AchievementCategory::CoinsDiamonds, "Coins & Diamonds", "Coins", "GJ_coinsIcon_001.png"},
-        {AchievementCategory::Shards, "Shards of Power", "Shards", "fireShardBig_001.png"},
-        {AchievementCategory::Paths, "Paths of Power", "Paths", "pathIcon_01_001.png"},
-        {AchievementCategory::Stats, "Jumps, Attempts & Kills", "Stats", "GJ_infoIcon_001.png"},
-        {AchievementCategory::Creator, "Creator", "Creator", "GJ_hammerIcon_001.png"},
-        {AchievementCategory::Community, "Likes, Ratings & Friends", "Community", "GJ_likesIcon_001.png"},
-        {AchievementCategory::SecretsVaults, "Secrets & Vaults", "Secrets", "GJ_lock_001.png"},
-        {AchievementCategory::Extras, "RobTop Extras", "Extras", "gj_ytIcon_001.png"},
+        {AchievementCategory::All, "All", "GJ_achBtn_001.png"},
+        {AchievementCategory::MainLevels, "Main Levels", "GJ_playBtn2_001.png"},
+        {AchievementCategory::Tower, "The Tower", "GJ_lock_open_001.png"},
+        {AchievementCategory::Spinoffs, "Spinoffs", "GJ_playBtn_001.png"},
+        {AchievementCategory::Demons, "Demons", "diffIcon_06_btn_001.png"},
+        {AchievementCategory::Insanes, "Insanes", "diffIcon_05_btn_001.png"},
+        {AchievementCategory::OnlineLevels, "Online", "GJ_searchBtn_001.png"},
+        {AchievementCategory::PacksLists, "Packs", "GJ_mapPacksBtn_001.png"},
+        {AchievementCategory::StarsMoons, "Stars", "GJ_starsIcon_001.png"},
+        {AchievementCategory::CoinsDiamonds, "Coins", "GJ_coinsIcon_001.png"},
+        {AchievementCategory::Shards, "Shards", "fireShardBig_001.png"},
+        {AchievementCategory::Paths, "Paths", "pathIcon_01_001.png"},
+        {AchievementCategory::Stats, "Stats", "GJ_infoIcon_001.png"},
+        {AchievementCategory::Creator, "Creator", "GJ_hammerIcon_001.png"},
+        {AchievementCategory::Community, "Community", "GJ_likesIcon_001.png"},
+        {AchievementCategory::SecretsVaults, "Secrets", "GJ_lock_001.png"},
+        {AchievementCategory::Extras, "Extras", "gj_ytIcon_001.png"},
     };
     return kCategories;
-}
-
-const CategoryMeta& getCategoryMeta(AchievementCategory cat) {
-    const auto& cats = getCategories();
-    for (const auto& c : cats) {
-        if (c.id == cat) return c;
-    }
-    return cats.front();
 }
 
 AchievementCategory classifyAchievement(const std::string& key, const std::string& id) {
@@ -297,7 +289,7 @@ std::vector<AchievementEntry> loadAllAchievements(bool revealSecretHints) {
                 e.statKey = getStatKeyForAchievement(e.key, e.isFollowedCreators);
                 if (!e.statKey.empty()) {
                     if (startsWith(e.key, "path")) {
-                        // pathXX.00 is unlock (1000? no, unlock is binary), pathXX.01..10 are rank * 100
+                        // pathXX.00 is a plain unlock with no progress; pathXX.01..10 need rank * 100
                         auto dot = e.key.find('.');
                         if (dot != std::string::npos) {
                             int rank = 0;

@@ -221,7 +221,7 @@ void AchievementsPlusPopup::buildSidebarButtons() {
         if (total > 0 && earned == total) count->setColor({255, 230, 60});
         node->addChild(count);
 
-        auto name = CCLabelBMFont::create(cat.shortName.c_str(), "bigFont.fnt");
+        auto name = CCLabelBMFont::create(cat.name.c_str(), "bigFont.fnt");
         name->setAnchorPoint({0.f, 0.5f});
         name->limitLabelWidth(btnW - 38.f - count->getScaledContentWidth(), 0.32f, 0.15f);
         name->setPosition({27.f, m_categoryH / 2.f + 1.f});
