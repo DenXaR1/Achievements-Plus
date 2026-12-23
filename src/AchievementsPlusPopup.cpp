@@ -101,23 +101,27 @@ void AchievementsPlusPopup::buildHeader() {
     float pct = ratio * 100.f;
 
     auto title = CCLabelBMFont::create("Achievements", "goldFont.fnt");
-    title->setAnchorPoint({0.f, 0.5f});
-    title->limitLabelWidth(126.f, 0.75f, 0.3f);
-    title->setPosition({44.f, m_popupH - 22.f});
+    title->limitLabelWidth(m_popupW - 100.f, 0.8f, 0.3f);
+    title->setPosition({m_popupW / 2.f, m_popupH - 22.f});
     m_mainLayer->addChild(title);
 
-    // Overall progress bar with text centered inside
-    float barX = 180.f;
-    float barW = m_popupW - barX - 14.f;
-    float barY = m_popupH - 22.f;
+    // Line between the title and the rest of the menu
+    auto divider = uihelp::makeCapsule(m_popupW - 28.f, 2.f, {64, 34, 14}, 190);
+    divider->setPosition({14.f, m_popupH - kHeaderH});
+    m_mainLayer->addChild(divider);
 
-    auto pillBar = uihelp::makePillProgressBar(barW, 15.f, ratio, {46, 24, 11}, {105, 205, 45}, {26, 14, 6}, 230, 240);
+    // Overall progress: first item in the toolbar row, above the categories
+    float barX = kMargin + 1.f;
+    float barW = kSidebarW - 2.f;
+    float barY = m_popupH - kHeaderH - 18.f;
+
+    auto pillBar = uihelp::makePillProgressBar(barW, kPillH - 3.f, ratio, {46, 24, 11}, {105, 205, 45}, {26, 14, 6}, 230, 240);
     pillBar->setPosition({barX, barY});
     m_mainLayer->addChild(pillBar);
 
     std::string progText = fmt::format("{} / {}  ({:.1f}%)", earned, total, pct);
     auto progLbl = CCLabelBMFont::create(progText.c_str(), "bigFont.fnt");
-    progLbl->setScale(0.32f);
+    progLbl->limitLabelWidth(barW - 12.f, 0.36f, 0.2f);
     progLbl->setAnchorPoint({0.5f, 0.5f});
     progLbl->setPosition({barX + barW / 2.f, barY + 0.3f});
     m_mainLayer->addChild(progLbl, 3);
@@ -141,11 +145,6 @@ void AchievementsPlusPopup::buildDecorations() {
     if (m_closeBtn && m_closeBtn->getParent()) {
         m_closeBtn->getParent()->setZOrder(10);
     }
-
-    auto heading = CCLabelBMFont::create("Categories", "goldFont.fnt");
-    heading->limitLabelWidth(kSidebarW - 20.f, 0.65f, 0.3f);
-    heading->setPosition({kMargin + kSidebarW / 2.f, m_popupH - kHeaderH - 18.f});
-    m_mainLayer->addChild(heading);
 }
 
 void AchievementsPlusPopup::buildSidebar() {

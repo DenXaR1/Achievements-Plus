@@ -3,7 +3,8 @@
 ## v1.0.0-beta.3
 - Categories and achievements line up, with rows of the same height
 - Search box is as tall as the All / Done / Left buttons
-- Added golden corners and a Categories heading
+- New layout: centered title, then progress, search and filters in one row
+- Added golden corners
 
 ## v1.0.0-beta.2
 - Smaller menu window, with the same size buttons and text
