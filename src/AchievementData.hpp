@@ -53,7 +53,7 @@ struct AchievementEntry {
     std::string rewardTypeStr;
     UnlockType unlockType = UnlockType::GJItem;
     int rewardID = -1;
-    AchievementCategory category = AchievementCategory::SecretsVaults;
+    AchievementCategory category = AchievementCategory::Secrets;
     std::string statKey;
     int targetValue = 0;
     bool isCoinOnly = false;
