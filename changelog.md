@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0-beta.1
+- More categories: Daily, Map Packs, Gauntlets, Lists, Stars, Moons, three coin and diamond groups, two Shard and two Path groups, Jumps, Attempts, Kills, Ratings and Friends
+- Moved the close button
+
 ## v1.0.0
 First release.
 

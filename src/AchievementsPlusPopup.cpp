@@ -142,8 +142,10 @@ void AchievementsPlusPopup::buildDecorations() {
         corner->setScale(0.5f);
         m_mainLayer->addChild(corner, 5);
     }
-    // The close button stays above the top-left corner piece
+    // Close button sits on the top edge, just inside the corner piece
     if (m_closeBtn && m_closeBtn->getParent()) {
+        auto world = m_mainLayer->convertToWorldSpace({44.f, m_popupH + 3.f});
+        m_closeBtn->setPosition(m_closeBtn->getParent()->convertToNodeSpace(world));
         m_closeBtn->getParent()->setZOrder(10);
     }
 }
@@ -208,7 +210,7 @@ void AchievementsPlusPopup::buildSidebarButtons() {
 
         if (auto icon = CCSprite::createWithSpriteFrameName(cat.iconFrame.c_str())) {
             // The path icon has empty space around it, so it needs to be drawn larger
-            const float kIconSide = cat.id == AchievementCategory::Paths ? 21.f : 16.f;
+            const float kIconSide = cat.id == AchievementCategory::Paths1 ? 21.f : 16.f;
             icon->setScale(std::min(kIconSide / icon->getContentWidth(), kIconSide / icon->getContentHeight()));
             icon->setPosition({15.f, m_categoryH / 2.f + 1.f});
             node->addChild(icon);
