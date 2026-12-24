@@ -10,7 +10,7 @@ using namespace geode::prelude;
 namespace {
     constexpr float kMargin = 8.f;
     constexpr float kHeaderH = 40.f; // the single row above both lists
-    constexpr float kSidebarW = 150.f;
+    constexpr float kSidebarW = 128.f;
     constexpr float kRightX = kMargin + kSidebarW + 8.f;
     constexpr float kRowPad = 2.f;
     constexpr float kRowGap = 3.f;
@@ -53,7 +53,7 @@ AchievementsPlusPopup* AchievementsPlusPopup::create() {
 bool AchievementsPlusPopup::init() {
     // Leave some of the game visible around the menu; shrink to fit small screens
     auto winSize = CCDirector::sharedDirector()->getWinSize();
-    m_popupW = std::min(winSize.width - 8.f, 500.f);
+    m_popupW = std::min(winSize.width - 8.f, 466.f);
     m_popupH = std::min(winSize.height - 6.f, 280.f);
     if (!Popup::init(m_popupW, m_popupH)) return false;
 
@@ -135,6 +135,7 @@ void AchievementsPlusPopup::buildDecorations() {
         if (!corner) break;
         bool right = (i % 2) == 1;
         bool top = i >= 2;
+        if (top && !right) continue; // the close button takes this corner
         corner->setAnchorPoint({right ? 1.f : 0.f, top ? 1.f : 0.f});
         corner->setPosition({right ? m_popupW : 0.f, top ? m_popupH : 0.f});
         corner->setFlipX(right);
@@ -142,9 +143,9 @@ void AchievementsPlusPopup::buildDecorations() {
         corner->setScale(0.5f);
         m_mainLayer->addChild(corner, 5);
     }
-    // Close button sits on the top edge, just inside the corner piece
+    // Close button sits on the top-left corner
     if (m_closeBtn && m_closeBtn->getParent()) {
-        auto world = m_mainLayer->convertToWorldSpace({44.f, m_popupH + 3.f});
+        auto world = m_mainLayer->convertToWorldSpace({10.f, m_popupH - 3.f});
         m_closeBtn->setPosition(m_closeBtn->getParent()->convertToNodeSpace(world));
         m_closeBtn->getParent()->setZOrder(10);
     }
@@ -212,21 +213,21 @@ void AchievementsPlusPopup::buildSidebarButtons() {
             // The path icon has empty space around it, so it needs to be drawn larger
             const float kIconSide = cat.id == AchievementCategory::Paths1 ? 21.f : 16.f;
             icon->setScale(std::min(kIconSide / icon->getContentWidth(), kIconSide / icon->getContentHeight()));
-            icon->setPosition({15.f, m_categoryH / 2.f + 1.f});
+            icon->setPosition({13.f, m_categoryH / 2.f + 1.f});
             node->addChild(icon);
         }
 
         auto count = CCLabelBMFont::create(fmt::format("{}/{}", earned, total).c_str(), "bigFont.fnt");
         count->setAnchorPoint({1.f, 0.5f});
-        count->limitLabelWidth(32.f, 0.23f, 0.14f);
-        count->setPosition({btnW - 7.f, m_categoryH / 2.f + 1.f});
+        count->limitLabelWidth(28.f, 0.23f, 0.14f);
+        count->setPosition({btnW - 5.f, m_categoryH / 2.f + 1.f});
         if (total > 0 && earned == total) count->setColor({255, 230, 60});
         node->addChild(count);
 
         auto name = CCLabelBMFont::create(cat.name.c_str(), "bigFont.fnt");
         name->setAnchorPoint({0.f, 0.5f});
-        name->limitLabelWidth(btnW - 38.f - count->getScaledContentWidth(), 0.32f, 0.15f);
-        name->setPosition({27.f, m_categoryH / 2.f + 1.f});
+        name->limitLabelWidth(btnW - 33.f - count->getScaledContentWidth(), 0.32f, 0.15f);
+        name->setPosition({24.f, m_categoryH / 2.f + 1.f});
         node->addChild(name);
 
         auto btn = CCMenuItemSpriteExtra::create(
